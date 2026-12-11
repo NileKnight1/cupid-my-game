@@ -1,7 +1,7 @@
 local cupid = require("cupid")
 
-local WIDTH, HEIGHT = 800, 600
-local player =  {x = 150, y = 150, w = 35, h = 35, speed = 220}
+local WIDTH, HEIGHT = 1280, 720
+local player =  {x = 150, y = 150, w = 35, h = 35, speed = 400}
 local walls = {
   {x = 0, y = 0, w = WIDTH, h = 40},
   {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
@@ -19,6 +19,8 @@ local best = 0
 local time = 0
 local hurt_time = 0
 local hearts = 3
+
+local guards = {}
 
 local images = {}
 local sounds = {}
@@ -76,9 +78,11 @@ local function add_slime()
     slime = freespot(32, 32)
   until math.abs(slime.x - player.x) + math.abs(slime.y - player.y) > 250
 
-  slime.vx, slime.vy = 120, 120
-  if love.math.random(2) == 1 then slime.vx = -120 end
-  if love.math.random(2) == 1 then slime.vy = -120 end
+    slime.vx, slime.vy = 50, 0
+  -- if love.math.random(2) == 1 then slime.vx = -120 end
+  -- if love.math.random(2) == 1 then slime.vy = -120 end
+
+  -- table.inset()
 
   table.insert(slimes, slime)
 end
@@ -91,7 +95,7 @@ local function start_game()
   player.x, player.y = 384, 284
   slimes = {}
   add_slime()
-  add_slime()
+  -- add_slime()
 end
 
 
@@ -99,6 +103,8 @@ local function update_player(dt)
   local dx = cupid.input.axis("left", "right") * player.speed * dt
   local dy = cupid.input.axis("up", "down") * player.speed * dt
   cupid.move(player, dx, dy, walls)
+  player.dx = dx
+  player.dy = dy
 
   if cupid.overlaps(player, coin) then
     score = score + 1
@@ -118,6 +124,38 @@ local function update_slimes(dt)
     if hit.up or hit.down then
       slime.vy = -slime.vy
     end
+
+    if slime.see == 1 then
+      -- print("Oh")
+      -- print(player.dx)
+      -- print(player.dy)
+      -- print(player.x)
+      -- print(player.y)
+      -- print(slime.vx)
+      -- print(slime.x)
+      -- print(player.x)
+      -- print(slime.x > player.x)
+      -- print(slime.vx)
+      slime.vx, slime.vy = 300, 300
+
+      if slime.x > player.x then
+        if slime.vx > 0 then slime.vx = -slime.vx end
+      else
+        if slime.vx < 0 then slime.vx = -slime.vx end
+      end
+      if slime.y > player.y then
+        if slime.vy > 0 then slime.vy = -slime.vy end
+      else
+        if slime.vy < 0 then slime.vy = -slime.vy end
+      end
+    else
+      if slime.vx == 300 then
+      slime.vx, slime.vy = 75, -75
+      elseif slime.vx == -300 then
+      slime.vx, slime.vy = -75, 75
+      end
+    end
+
 
     if hurt_time <= 0 and cupid.overlaps(player, slime) then
       hearts = hearts -1
@@ -153,8 +191,8 @@ function love.load()
   cupid.input.bind("start", {"space", "return", "pad:a"})
 
   place_coin()
-  add_slime()
-  add_slime()
+  -- add_slime()
+  -- add_slime()
   -- add_slime()
   -- add_slime()
 
@@ -188,12 +226,28 @@ function love.draw()
     love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
   end
 
+
+
   love.graphics.setColor(1, 1, 1)
   draw_animated(images.coin, coin)
   for _, slime in ipairs(slimes) do
     draw_sprite(images.slime, slime)
+    -- print(slime)
+    -- print(slime.x)
+    -- print(slime.h)
+    -- print(slime.w)
+    -- print(math.abs(slime.x - player.x) + math.abs(slime.y - player.y))
+    if math.abs(slime.x - player.x) + math.abs(slime.y - player.y) <= 150 then
+      love.graphics.setColor(.5,.2,0)
+      slime.see = 1
+    else
+      love.graphics.setColor(1,1,1)
+      slime.see = 0
+    end
+    love.graphics.circle("line", slime.x + slime.w/2, slime.y + slime.h/2, 100, 100)
   end
 
+  love.graphics.setColor(1,1,1)
   if hurt_time <= 0 or math.floor(hurt_time * 10) % 2 == 0 then
     draw_sprite(images.player, player)
   end
