@@ -1,0 +1,232 @@
+local cupid = require("cupid")
+
+local WIDTH, HEIGHT = 800, 600
+local player =  {x = 150, y = 150, w = 35, h = 35, speed = 220}
+local walls = {
+  {x = 0, y = 0, w = WIDTH, h = 40},
+  {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
+  {x = 0, y = 0, w = 40, h = HEIGHT},
+  {x = WIDTH - 40, y = 0, w = 40, h = HEIGHT},
+
+}
+
+local coin
+local slimes = {}
+
+local state = "title"
+local score = 0
+local best = 0
+local time = 0
+local hurt_time = 0
+local hearts = 3
+
+local images = {}
+local sounds = {}
+
+local font, bigfont
+
+
+local function draw_sprite(image, box)
+  local scalex = box.w / image:getWidth()
+  local scaley = box.h / image:getHeight()
+  love.graphics.draw(image, box.x, box.y, 0, scalex, scaley)
+end
+
+local function draw_animated(sprite, box)
+  local frame = math.floor(time * sprite.fps) % sprite.frames + 1
+  local scaleX = box.w / sprite.width
+  local scaley = box.h / sprite.height
+  love.graphics.draw(sprite.image, sprite.quads[frame], box.x, box.y, 0, scalex, scaley)
+end
+
+local function play(sound)
+  sound:stop()
+  sound:play()
+end
+
+local function freespot(w, h)
+ while true do
+    local box = {
+      x = love.math.random(0, WIDTH - w),
+      y = love.math.random(0, HEIGHT - h),
+      w = w,
+      h = h,
+    }
+    local free = true
+    for _, wall in ipairs(walls) do
+      if cupid.overlaps(box, wall) then
+        free = false
+      end
+    end
+    if free then
+      return box
+    end
+  end
+end
+
+local function place_coin()
+  repeat
+    coin = freespot(32 , 32)
+  until not cupid.overlaps(coin, player)
+end
+
+local function add_slime()
+  local slime
+  repeat
+    slime = freespot(32, 32)
+  until math.abs(slime.x - player.x) + math.abs(slime.y - player.y) > 250
+
+  slime.vx, slime.vy = 120, 120
+  if love.math.random(2) == 1 then slime.vx = -120 end
+  if love.math.random(2) == 1 then slime.vy = -120 end
+
+  table.insert(slimes, slime)
+end
+
+local function start_game()
+  state = "play"
+  score = 0
+  hearts = 3
+  hurt_time = 0
+  player.x, player.y = 384, 284
+  slimes = {}
+  add_slime()
+  add_slime()
+end
+
+
+local function update_player(dt)
+  local dx = cupid.input.axis("left", "right") * player.speed * dt
+  local dy = cupid.input.axis("up", "down") * player.speed * dt
+  cupid.move(player, dx, dy, walls)
+
+  if cupid.overlaps(player, coin) then
+    score = score + 1
+    play(sounds.coin)
+    place_coin()
+  end
+end
+
+
+local function update_slimes(dt)
+  for _, slime in ipairs(slimes) do
+    local hit = cupid.move(slime, slime.vx * dt, slime.vy * dt, walls)
+    if hit.left or hit.right then
+      slime.vx = -slime.vx
+    end
+
+    if hit.up or hit.down then
+      slime.vy = -slime.vy
+    end
+
+    if hurt_time <= 0 and cupid.overlaps(player, slime) then
+      hearts = hearts -1
+      hurt_time = 1.5
+      play(sounds.hurt)
+      if hearts == 0 then
+        state = "over"
+        if score > best then
+          best = score
+          cupid.save("best", best)
+        end
+      end
+    end
+  end
+end
+
+function love.load()
+  love.graphics.setDefaultFilter("nearest", "nearest") -- defatult settings
+  font = love.graphics.newFont(20)
+  bigfont = love.graphics.newFont(48)
+
+  images.player = love.graphics.newImage("sprites/player.png")
+  images.coin = cupid.sprite("sprites/coin.png")
+  images.heart = love.graphics.newImage("sprites/heart.png")
+  images.slime = love.graphics.newImage("sprites/slime.png")
+
+  sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
+  sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
+
+  best = cupid.load("best", 0)
+
+
+  cupid.input.bind("start", {"space", "return", "pad:a"})
+
+  place_coin()
+  add_slime()
+  add_slime()
+  -- add_slime()
+  -- add_slime()
+
+
+end
+
+local function draw_centered(text, y, f)
+  love.graphics.setFont(f)
+  love.graphics.printf(text, 0, y, WIDTH, "center")
+end
+
+function love.update(dt)
+  cupid.update(dt)
+  time  = time + dt
+
+  hurt_time = hurt_time - dt
+
+  if state == "play" then
+    update_player(dt)
+    update_slimes(dt)
+  elseif cupid.input.pressed("start") then
+    start_game()
+  end
+end
+
+function love.draw()
+  love.graphics.clear(0.55, 0.5, 0.7)
+
+  love.graphics.setColor(0.25, 0.2, 0.35)
+  for _, wall in ipairs(walls) do
+    love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
+  end
+
+  love.graphics.setColor(1, 1, 1)
+  draw_animated(images.coin, coin)
+  for _, slime in ipairs(slimes) do
+    draw_sprite(images.slime, slime)
+  end
+
+  if hurt_time <= 0 or math.floor(hurt_time * 10) % 2 == 0 then
+    draw_sprite(images.player, player)
+  end
+
+  love.graphics.setFont(font)
+  love.graphics.print("Coins: " .. score, 48, 9)
+  for i = 1, hearts do
+    draw_sprite(images.heart, { x = WIDTH - 8 - 36 * i, y = 4, w = 32, h = 32 })
+  end
+
+  if state ~= "play" then
+    love.graphics.setColor(0.12, 0.1, 0.18)
+    love.graphics.rectangle("fill", 120, 160, WIDTH - 240, 240)
+    love.graphics.setColor(1, 1, 1)
+  end
+  if state == "title" then
+    draw_centered("Coin Chase",  190, bigfont)
+    draw_centered("Collect the coins, and keep away from the slimes.", 270, font)
+    draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
+    draw_centered("Best: " .. best, 350, font)
+
+  elseif state == "over" then
+    draw_centered("Game over", 190, bigfont)
+    draw_centered("Coins: " .. score, 270, font)
+    draw_centered("Press Space to play again.", 300, font)
+    draw_centered("Best: " .. best, 350, font)
+  end
+
+end
+
+
+function love.keypressed(key)
+  if key == "escape" then
+    love.event.quit()
+  end
+end
