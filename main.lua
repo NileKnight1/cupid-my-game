@@ -12,6 +12,7 @@ local walls = {
 
 local coin
 local slimes = {}
+local diamond
 
 local state = "title"
 local score = 0
@@ -78,7 +79,7 @@ local function add_slime()
     slime = freespot(32, 32)
   until math.abs(slime.x - player.x) + math.abs(slime.y - player.y) > 250
 
-    slime.vx, slime.vy = 50, 0
+    slime.vx, slime.vy = 0, 50
   -- if love.math.random(2) == 1 then slime.vx = -120 end
   -- if love.math.random(2) == 1 then slime.vy = -120 end
 
@@ -99,6 +100,11 @@ local function start_game()
 end
 
 
+local function win()
+  if state == "play" then state = "win" end
+end
+
+
 local function update_player(dt)
   local dx = cupid.input.axis("left", "right") * player.speed * dt
   local dy = cupid.input.axis("up", "down") * player.speed * dt
@@ -110,6 +116,10 @@ local function update_player(dt)
     score = score + 1
     play(sounds.coin)
     place_coin()
+  end
+
+    if cupid.overlaps(player, diamond) then
+    win()
   end
 end
 
@@ -157,6 +167,7 @@ local function update_slimes(dt)
     end
 
 
+
     if hurt_time <= 0 and cupid.overlaps(player, slime) then
       hearts = hearts -1
       hurt_time = 1.5
@@ -172,6 +183,7 @@ local function update_slimes(dt)
   end
 end
 
+
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest") -- defatult settings
   font = love.graphics.newFont(20)
@@ -181,11 +193,14 @@ function love.load()
   images.coin = cupid.sprite("sprites/coin.png")
   images.heart = love.graphics.newImage("sprites/heart.png")
   images.slime = love.graphics.newImage("sprites/slime.png")
+  images.diamond = love.graphics.newImage("sprites/diamond.png")
 
   sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
   sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
 
   best = cupid.load("best", 0)
+
+  diamond = freespot(32, 32)
 
 
   cupid.input.bind("start", {"space", "return", "pad:a"})
@@ -226,9 +241,9 @@ function love.draw()
     love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
   end
 
-
-
   love.graphics.setColor(1, 1, 1)
+  draw_sprite(images.diamond, diamond)
+
   draw_animated(images.coin, coin)
   for _, slime in ipairs(slimes) do
     draw_sprite(images.slime, slime)
@@ -237,14 +252,33 @@ function love.draw()
     -- print(slime.h)
     -- print(slime.w)
     -- print(math.abs(slime.x - player.x) + math.abs(slime.y - player.y))
-    if math.abs(slime.x - player.x) + math.abs(slime.y - player.y) <= 150 then
-      love.graphics.setColor(.5,.2,0)
-      slime.see = 1
+
+    local dx = slime.x + slime.w/2 - player.x - player.w/2
+    local dy = slime.y + slime.h/2 - player.y - player.h/2
+    -- print(math.sqrt(math.pow(dx, 2) + math.pow(dy, 2)))
+    local dist = math.sqrt(math.pow(dx, 2) + math.pow(dy, 2))
+
+    local facing = math.atan2(slime.vy, slime.vx)
+    local to_player = math.atan2(-dy, -dx)
+    -- print(to_player)
+    -- print(facing)
+    local diff = to_player - facing
+    -- print(diff)
+    if diff > math.pi then diff = diff - 2*math.pi end
+    if diff < -math.pi then diff = diff + 2*math.pi end
+
+
+    if math.abs(diff) <= math.rad(45) and dist <= 100 then
+        love.graphics.setColor(.5,.2,0)
+        slime.see = 1
     else
       love.graphics.setColor(1,1,1)
       slime.see = 0
     end
-    love.graphics.circle("line", slime.x + slime.w/2, slime.y + slime.h/2, 100, 100)
+    -- love.graphics.arc("fill", slime.x + slime.w/2, slime.y + slime.h/2, 50, 1, 5)
+    love.graphics.arc("fill", slime.x + slime.w/2, slime.y + slime.h/2, 100, facing - math.rad(45), facing + math.rad(45))
+
+    -- love.graphics.circle("line", slime.x + slime.w/2, slime.y + slime.h/2, 100, 100)
   end
 
   love.graphics.setColor(1,1,1)
@@ -265,7 +299,7 @@ function love.draw()
   end
   if state == "title" then
     draw_centered("Coin Chase",  190, bigfont)
-    draw_centered("Collect the coins, and keep away from the slimes.", 270, font)
+    draw_centered("You have to find the ", 270, font)
     draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
     draw_centered("Best: " .. best, 350, font)
 
@@ -273,6 +307,10 @@ function love.draw()
     draw_centered("Game over", 190, bigfont)
     draw_centered("Coins: " .. score, 270, font)
     draw_centered("Press Space to play again.", 300, font)
+    draw_centered("Best: " .. best, 350, font)
+  elseif state == "win" then
+    draw_centered("You Win", 190, bigfont)
+    draw_centered("Coins: " .. score, 270, font)
     draw_centered("Best: " .. best, 350, font)
   end
 
