@@ -88,6 +88,8 @@ local function add_slime()
   table.insert(slimes, slime)
 end
 
+
+
 local function start_game()
   state = "play"
   score = 0
@@ -95,7 +97,16 @@ local function start_game()
   hurt_time = 0
   player.x, player.y = 384, 284
   slimes = {}
-  add_slime()
+  guards = {}
+  -- print(slime.p1[1])
+
+
+  local guard = {x = 150, y = 150, w = 32, h = 32, vx = 10, vy = 10, p1 = {200, 80}, p2 = {100, 80}}
+  table.insert(guards, guard)
+
+
+  -- local slimxe = {150, 150 32, 32}
+
   -- add_slime()
 end
 
@@ -120,6 +131,84 @@ local function update_player(dt)
 
     if cupid.overlaps(player, diamond) then
     win()
+  end
+end
+
+local function update_guards(dt)
+
+  for _, guard in ipairs(guards) do
+    local hit = cupid.move(guard, guard.vx * dt, guard.vy * dt, walls)
+
+    if hit.left or hit.right then
+      guard.vx = -guard.vx
+    end
+
+    if hit.up or hit.down then
+      guard.vy = -guard.vy
+    end
+
+    guard.vx = -30
+    guard.vy =  30
+
+  -- local guard = {x = 150, y = 150, w = 32, h = 32, vx = 10, vy = 10, p1 = {200, 80}, p2 = {100, 80}}
+
+
+    if guard.x < guard.p1[1] and guard.vx == -30 then
+      guard.vx = 30
+    elseif guard.x > guard.p1[1] and guard.vx == 30 then
+      guard.vx = -30
+    else guard.vx = 0 end
+
+    if guard.y < guard.p1[2] and guard.vy == -30 then
+      guard.vy = 30
+    elseif guard.y > guard.p1[2] and guard.vy == 30 then
+      guard.vy = -30
+    -- else guard.vy = 0 end
+    end
+
+
+
+
+    print(guard.y)
+
+
+
+    -- print(guard.x )
+    -- print(guard.p1[1])
+
+    -- if guard.see == 1 then
+    --   guard.vx, guard.vy = 300, 300
+
+    --   if guard.x > player.x then
+    --     if guard.vx > 0 then guard.vx = -guard.vx end
+    --   else
+    --     if guard.vx < 0 then guard.vx = -guard.vx end
+    --   end
+    --   if guard.y > player.y then
+    --     if guard.vy > 0 then guard.vy = -guard.vy end
+    --   else
+    --     if guard.vy < 0 then guard.vy = -guard.vy end
+    --   end
+    -- else
+    --   if guard.vx == 300 then
+    --   guard.vx, guard.vy = 75, -75
+    --   elseif guard.vx == -300 then
+    --   guard.vx, guard.vy = -75, 75
+    --   end
+    -- end
+
+    if hurt_time <= 0 and cupid.overlaps(player, guard) then
+      hearts = hearts -1
+      hurt_time = 1.5
+      play(sounds.hurt)
+      if hearts == 0 then
+        state = "over"
+        if score > best then
+          best = score
+          cupid.save("best", best)
+        end
+      end
+    end
   end
 end
 
@@ -227,7 +316,9 @@ function love.update(dt)
 
   if state == "play" then
     update_player(dt)
-    update_slimes(dt)
+    update_guards(dt)
+
+    -- update_slimes(dt)
   elseif cupid.input.pressed("start") then
     start_game()
   end
@@ -245,20 +336,20 @@ function love.draw()
   draw_sprite(images.diamond, diamond)
 
   draw_animated(images.coin, coin)
-  for _, slime in ipairs(slimes) do
-    draw_sprite(images.slime, slime)
+  for _, guard in ipairs(guards) do
+    draw_sprite(images.slime, guard)
     -- print(slime)
     -- print(slime.x)
     -- print(slime.h)
     -- print(slime.w)
     -- print(math.abs(slime.x - player.x) + math.abs(slime.y - player.y))
 
-    local dx = slime.x + slime.w/2 - player.x - player.w/2
-    local dy = slime.y + slime.h/2 - player.y - player.h/2
+    local dx = guard.x + guard.w/2 - player.x - player.w/2
+    local dy = guard.y + guard.h/2 - player.y - player.h/2
     -- print(math.sqrt(math.pow(dx, 2) + math.pow(dy, 2)))
     local dist = math.sqrt(math.pow(dx, 2) + math.pow(dy, 2))
 
-    local facing = math.atan2(slime.vy, slime.vx)
+    local facing = math.atan2(guard.vy, guard.vx)
     local to_player = math.atan2(-dy, -dx)
     -- print(to_player)
     -- print(facing)
@@ -270,13 +361,13 @@ function love.draw()
 
     if math.abs(diff) <= math.rad(45) and dist <= 100 then
         love.graphics.setColor(.5,.2,0)
-        slime.see = 1
+        guard.see = 1
     else
       love.graphics.setColor(1,1,1)
-      slime.see = 0
+      guard.see = 0
     end
-    -- love.graphics.arc("fill", slime.x + slime.w/2, slime.y + slime.h/2, 50, 1, 5)
-    love.graphics.arc("fill", slime.x + slime.w/2, slime.y + slime.h/2, 100, facing - math.rad(45), facing + math.rad(45))
+    -- love.graphics.arc("fill", guard.x + guard.w/2, guard.y + guard.h/2, 50, 1, 5)
+    love.graphics.arc("line", guard.x + guard.w/2, guard.y + guard.h/2, 100, facing - math.rad(45), facing + math.rad(45))
 
     -- love.graphics.circle("line", slime.x + slime.w/2, slime.y + slime.h/2, 100, 100)
   end
