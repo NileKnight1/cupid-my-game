@@ -101,7 +101,7 @@ local function start_game()
   -- print(slime.p1[1])
 
 
-  local guard = {x = 150, y = 150, w = 32, h = 32, vx = 10, vy = 10, p1 = {200, 80}, p2 = {100, 80}}
+  local guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, p1 = {500, 80}, p2 = {100, 80}}
   table.insert(guards, guard)
 
 
@@ -147,29 +147,39 @@ local function update_guards(dt)
       guard.vy = -guard.vy
     end
 
-    guard.vx = -30
-    guard.vy =  30
 
-  -- local guard = {x = 150, y = 150, w = 32, h = 32, vx = 10, vy = 10, p1 = {200, 80}, p2 = {100, 80}}
+    -- guard.vy =  50
 
+  -- local guard = {x = 150, y = 150, w = 32, h = 32, vx = 10, vy = 10, p1 = {500, 80}, p2 = {100, 80}}
 
-    if guard.x < guard.p1[1] and guard.vx == -30 then
-      guard.vx = 30
-    elseif guard.x > guard.p1[1] and guard.vx == 30 then
-      guard.vx = -30
-    else guard.vx = 0 end
-
-    if guard.y < guard.p1[2] and guard.vy == -30 then
-      guard.vy = 30
-    elseif guard.y > guard.p1[2] and guard.vy == 30 then
-      guard.vy = -30
-    -- else guard.vy = 0 end
+    -- print(guard.x)
+    -- print(guard.x, guard.p1[1], guard.p2[1])
+    if guard.x > guard.p1[1] then
+      -- print(1)
+      guard.vx = -50
+    elseif guard.x < guard.p2[1] then
+      guard.vx = 50
+      -- print(2)
     end
+    -- print(guard.vx)
+    -- elseif guard.x > guard.p2[1] then
+    --   guard.vx = 200
+    -- elseif guard.x < guard.p2[1] then
+    --   guard.vx = -200
+    -- else guard.vx = 0 end
+
+
+    -- if guard.y < guard.p1[2] and guard.vy == -200 then
+    --   guard.vy = 200
+    -- elseif guard.y > guard.p1[2] and guard.vy == 200 then
+    --   guard.vy = -200
+    -- -- else guard.vy = 0 end
+    -- end
 
 
 
 
-    print(guard.y)
+    -- print(guard.y)
 
 
 
