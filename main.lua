@@ -1,13 +1,31 @@
 local cupid = require("cupid")
 
 local WIDTH, HEIGHT = 1280, 720
-local player =  {x = 150, y = 150, w = 35, h = 35, speed = 400}
+local player =  {x = 150, y = 150, w = 35, h = 35, speed = 150}
 local walls = {
   {x = 0, y = 0, w = WIDTH, h = 40},
   {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
   {x = 0, y = 0, w = 40, h = HEIGHT},
   {x = WIDTH - 40, y = 0, w = 40, h = HEIGHT},
-  {x = 300 , y = 500, w = 40, h = 300},
+
+  {x = 200, y = 200, w = 40, h = 350},
+  {x = 400, y = 320, w = 40, h = 400},
+  {x = 600, y = 320, w = 40, h = 220},
+  {x = 810, y = 180, w = 40, h = 220},
+  {x = 1030, y = 300, w = 40, h = 220},
+
+  {x = 400, y = 150, w = 450, h = 40},
+  {x = 600, y = 520, w = 450, h = 40},
+  {x = 1000, y = 150, w = 125, h = 40},
+
+  -- {x = 400, y = 150, w = 300, h = 40},
+
+
+
+
+
+
+
 
 
 }
@@ -22,6 +40,8 @@ local best = 0
 local time = 0
 local hurt_time = 0
 local hearts = 3
+
+local diamond_collected = 0
 
 local guards = {}
 
@@ -97,20 +117,31 @@ local function start_game()
   score = 0
   hearts = 3
   hurt_time = 0
-  player.x, player.y = 384, 284
+  player.x, player.y = 120, 600
   slimes = {}
   guards = {}
   -- print(slime.p1[1])
 
+  local guard = {x = 100, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
+  table.insert(guards, guard)
 
-  -- local guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 200, p2 = 600, p0 = 200}
-  -- table.insert(guards, guard)
+  guard = {x = 220, y = 250, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 220, p2 = 700, p0 = 250}
+  table.insert(guards, guard)
 
-  -- guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 200, p2 = 700, p0 = 300}
-  -- table.insert(guards, guard)
+  guard = {x = 500, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 500, p2 = 900, p0 = 100}
+  table.insert(guards, guard)
 
-  -- guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "y", p1 = 200, p2 = 600, p0 = 200}
-  -- table.insert(guards, guard)
+  guard = {x = 900, y = 250, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 900, p2 = 1100, p0 = 250}
+  table.insert(guards, guard)
+
+  guard = {x = 900, y = 600, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 900, p2 = 1100, p0 = 600}
+  table.insert(guards, guard)
+
+  guard = {x = 300, y = 150, w = 32, h = 32, vx = 0, vy = 50, mode = "y", p1 = 100, p2 = 600, p0 = 300}
+  table.insert(guards, guard)
+
+  guard = {x = 1120, y = 200, w = 32, h = 32, vx = 0, vy = 50, mode = "y", p1 = 200, p2 = 600, p0 = 1140}
+  table.insert(guards, guard)
 
 
   -- local slimxe = {150, 150 32, 32}
@@ -137,8 +168,8 @@ local function update_player(dt)
     place_coin()
   end
 
-    if cupid.overlaps(player, diamond) then
-    win()
+  if cupid.overlaps(player, diamond) then
+    diamond_collected = 1
   end
 end
 
@@ -358,7 +389,7 @@ function love.load()
 
   best = cupid.load("best", 0)
 
-  diamond = freespot(32, 32)
+  diamond = {x = 1100, y = 600, h =32, w = 32}
 
 
   cupid.input.bind("start", {"space", "return", "pad:a"})
@@ -383,6 +414,9 @@ function love.update(dt)
 
   hurt_time = hurt_time - dt
 
+  if diamond_collected == 1 then
+
+
   if state == "play" then
     update_player(dt)
     update_guards(dt)
@@ -401,8 +435,13 @@ function love.draw()
     love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
   end
 
+  love.graphics.setColor(0.537, 0.318, 0.161)
+  love.graphics.rectangle("fill", 600, 30, 80, 10)
+
   love.graphics.setColor(1, 1, 1)
-  draw_sprite(images.diamond, diamond)
+  draw_centered("EXIT", 25, font)
+
+  if diamond_collected == 0 then draw_sprite(images.diamond, diamond) end
 
   draw_animated(images.coin, coin)
   for _, guard in ipairs(guards) do
