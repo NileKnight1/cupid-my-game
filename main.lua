@@ -159,8 +159,31 @@ local function update_guards(dt)
       guard.vx = -50
     elseif guard.x < guard.p2[1] then
       guard.vx = 50
-      -- print(2)
     end
+
+    local dist = guard.y - guard.p1[2]
+
+    if dist >= 3 then
+      guard.vy = -50
+    elseif dist <= -3 then
+      guard.vy = 50
+    else guard.vy = 0
+    end
+
+
+
+    -- print(dist)
+    -- print()
+
+    -- if guard.y > guard.p1[1] then
+    --   -- print(1)
+    --   guard.vy = -50
+    -- elseif guard.y < guard.p2[1] then
+    --   guard.vy = 50
+    -- end
+
+
+      -- print(2)
     -- print(guard.vx)
     -- elseif guard.x > guard.p2[1] then
     --   guard.vx = 200
@@ -186,26 +209,26 @@ local function update_guards(dt)
     -- print(guard.x )
     -- print(guard.p1[1])
 
-    -- if guard.see == 1 then
-    --   guard.vx, guard.vy = 300, 300
+    if guard.see == 1 then
+      guard.vx, guard.vy = 300, 300
 
-    --   if guard.x > player.x then
-    --     if guard.vx > 0 then guard.vx = -guard.vx end
-    --   else
-    --     if guard.vx < 0 then guard.vx = -guard.vx end
-    --   end
-    --   if guard.y > player.y then
-    --     if guard.vy > 0 then guard.vy = -guard.vy end
-    --   else
-    --     if guard.vy < 0 then guard.vy = -guard.vy end
-    --   end
-    -- else
-    --   if guard.vx == 300 then
-    --   guard.vx, guard.vy = 75, -75
-    --   elseif guard.vx == -300 then
-    --   guard.vx, guard.vy = -75, 75
-    --   end
-    -- end
+      if guard.x > player.x then
+        if guard.vx > 0 then guard.vx = -guard.vx end
+      else
+        if guard.vx < 0 then guard.vx = -guard.vx end
+      end
+      if guard.y > player.y then
+        if guard.vy > 0 then guard.vy = -guard.vy end
+      else
+        if guard.vy < 0 then guard.vy = -guard.vy end
+      end
+    else
+      if guard.vx == 300 then
+      guard.vx, guard.vy = 75, -75
+      elseif guard.vx == -300 then
+      guard.vx, guard.vy = -75, 75
+      end
+    end
 
     if hurt_time <= 0 and cupid.overlaps(player, guard) then
       hearts = hearts -1
