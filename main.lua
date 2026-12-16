@@ -39,7 +39,7 @@ local score = 0
 local best = 0
 local time = 0
 local hurt_time = 0
-local hearts = 3
+local hearts = 20
 
 local diamond_collected = 0
 
@@ -115,7 +115,7 @@ end
 local function start_game()
   state = "play"
   score = 0
-  hearts = 3
+  hearts = 20
   hurt_time = 0
   player.x, player.y = 120, 600
   slimes = {}
@@ -415,6 +415,14 @@ function love.update(dt)
   hurt_time = hurt_time - dt
 
   if diamond_collected == 1 then
+    if player.x > 570 and player.x < 670 and player.y < 50 then
+      win()
+    end
+    -- print(player.x) -- 570:670
+    -- print(player.y) -- 40
+    -- if math.abs(player.x - 600) >
+
+  end
 
 
   if state == "play" then
@@ -427,6 +435,14 @@ function love.update(dt)
   end
 end
 
+local function myStencilFunction()
+   love.graphics.rectangle("fill", 40, 40, 1200, 640)
+end
+
+local function light_circle()
+   love.graphics.circle("fill", player.x+16, player.y+16, 100, 100)
+end
+
 function love.draw()
   love.graphics.clear(0.55, 0.5, 0.7)
 
@@ -434,6 +450,8 @@ function love.draw()
   for _, wall in ipairs(walls) do
     love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
   end
+
+
 
   love.graphics.setColor(0.537, 0.318, 0.161)
   love.graphics.rectangle("fill", 600, 30, 80, 10)
@@ -444,6 +462,8 @@ function love.draw()
   if diamond_collected == 0 then draw_sprite(images.diamond, diamond) end
 
   draw_animated(images.coin, coin)
+
+
   for _, guard in ipairs(guards) do
     draw_sprite(images.slime, guard)
     -- print(slime)
@@ -485,11 +505,29 @@ function love.draw()
     draw_sprite(images.player, player)
   end
 
+  -- love.graphics.stencil(myStencilFunction, "replace", 1)
+
+  -- love.graphics.setStencilTest("greater", 0)
+
+  -- love.graphics.setColor(0, 0, 0, 0.95)
+  -- love.graphics.rectangle("fill", 40, 40, 1240, 680)
+  -- love.graphics.setStencilTest()
+
+   love.graphics.stencil(light_circle, "replace", 2)
+
+  love.graphics.setStencilTest("equal", 0)
+
+  love.graphics.setColor(0, 0, 0, 1)
+  love.graphics.rectangle("fill", 0, 0, 1280, 720)
+  love.graphics.setStencilTest()
+
+  love.graphics.setColor(1, 1, 1)
   love.graphics.setFont(font)
-  love.graphics.print("Coins: " .. score, 48, 9)
+  love.graphics.print("Coins: " .. score, 48, 9, math.rad(0))
   for i = 1, hearts do
     draw_sprite(images.heart, { x = WIDTH - 8 - 36 * i, y = 4, w = 32, h = 32 })
   end
+
 
   if state ~= "play" then
     love.graphics.setColor(0.12, 0.1, 0.18)
@@ -497,8 +535,8 @@ function love.draw()
     love.graphics.setColor(1, 1, 1)
   end
   if state == "title" then
-    draw_centered("Coin Chase",  190, bigfont)
-    draw_centered("You have to find the ", 270, font)
+    draw_centered("Heist Game",  190, bigfont)
+    draw_centered("You have to steal the diamond and escape through the exit.", 270, font)
     draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
     draw_centered("Best: " .. best, 350, font)
 
