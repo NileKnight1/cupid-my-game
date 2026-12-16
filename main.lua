@@ -7,6 +7,8 @@ local walls = {
   {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
   {x = 0, y = 0, w = 40, h = HEIGHT},
   {x = WIDTH - 40, y = 0, w = 40, h = HEIGHT},
+  {x = 300 , y = 500, w = 40, h = 300},
+
 
 }
 
@@ -101,8 +103,14 @@ local function start_game()
   -- print(slime.p1[1])
 
 
-  local guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, p1 = {500, 80}, p2 = {100, 80}}
-  table.insert(guards, guard)
+  -- local guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 200, p2 = 600, p0 = 200}
+  -- table.insert(guards, guard)
+
+  -- guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 200, p2 = 700, p0 = 300}
+  -- table.insert(guards, guard)
+
+  -- guard = {x = 350, y = 150, w = 32, h = 32, vx = 50, vy = 0, mode = "y", p1 = 200, p2 = 600, p0 = 200}
+  -- table.insert(guards, guard)
 
 
   -- local slimxe = {150, 150 32, 32}
@@ -154,21 +162,49 @@ local function update_guards(dt)
 
     -- print(guard.x)
     -- print(guard.x, guard.p1[1], guard.p2[1])
-    if guard.x > guard.p1[1] then
-      -- print(1)
-      guard.vx = -50
-    elseif guard.x < guard.p2[1] then
-      guard.vx = 50
+
+    -- if guard.mode == "x" then print("x") end
+
+    if guard.mode == "x" then
+      if guard.x > math.max(guard.p1, guard.p2) then
+        -- print(1)
+        guard.vx = -50
+      elseif guard.x < math.min(guard.p1, guard.p2) then
+        guard.vx = 50
+      end
+
+      local dist = guard.y - guard.p0
+
+      if dist >= 3 then
+        guard.vy = -50
+      elseif dist <= -3 then
+        guard.vy = 50
+      else guard.vy = 0
+      end
+
+    elseif guard.mode == "y" then
+      if guard.y > math.max(guard.p1, guard.p2) then
+        guard.vy = -50
+      elseif guard.y < math.min(guard.p1, guard.p2) then
+        guard.vy = 50
+      end
+      local dist = guard.x - guard.p0
+      if dist >= 3 then
+        guard.vx = -50
+      elseif dist <= -3 then
+        guard.vx = 50
+      else guard.vx = 0
+      end
+
+
+
+
+
     end
 
-    local dist = guard.y - guard.p1[2]
 
-    if dist >= 3 then
-      guard.vy = -50
-    elseif dist <= -3 then
-      guard.vy = 50
-    else guard.vy = 0
-    end
+
+
 
 
 
