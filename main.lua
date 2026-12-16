@@ -34,8 +34,12 @@ local hurt_time = 0
 local hearts = 0
 
 local diamond_collected = 0
+local flash_on = 0
+
+
 
 local guards = {}
+local flashes = {}
 
 local images = {}
 local sounds = {}
@@ -92,6 +96,14 @@ local function place_coin()
   until not cupid.overlaps(coin, player)
 end
 
+local function place_flash()
+  repeat
+    flash = freespot(32 , 32)
+    table.insert(flashes, flash)
+  until not cupid.overlaps(flash, player)
+end
+
+
 local function add_slime()
   local slime
   repeat
@@ -124,6 +136,11 @@ local function start_game()
   slimes = {}
   guards = {}
   -- print(slime.p1[1])
+
+
+  if darkness_checkbox.active == 1 then
+    place_flash()
+  end
 
   local guard = {x = 100, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
   table.insert(guards, guard)
@@ -174,10 +191,19 @@ local function update_player(dt)
   if cupid.overlaps(player, diamond) then
     diamond_collected = 1
   end
+
+  for i = #flashes, 1, -1 do
+    if cupid.overlaps(player, flashes[i]) then
+      table.remove(flashes, i)
+      play(sounds.flash)
+      flash_on = 1
+      flash_time = 0
+      place_flash()
+    end
+  end
 end
 
 local function update_guards(dt)
-
   for _, guard in ipairs(guards) do
     local hit = cupid.move(guard, guard.vx * dt, guard.vy * dt, walls)
 
@@ -386,9 +412,11 @@ function love.load()
   images.heart = love.graphics.newImage("sprites/heart.png")
   images.slime = love.graphics.newImage("sprites/slime.png")
   images.diamond = love.graphics.newImage("sprites/diamond.png")
+  images.flash = love.graphics.newImage("sprites/flash.png")
 
   sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
   sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
+  sounds.flash = love.audio.newSource("sfx/flash_collect.wav", "static")
 
   best = cupid.load("best", 0)
 
@@ -398,6 +426,8 @@ function love.load()
   cupid.input.bind("start", {"space", "return", "pad:a"})
 
   place_coin()
+
+
   -- add_slime()
   -- add_slime()
   -- add_slime()
@@ -421,14 +451,24 @@ local def_recover_time = 1.5
 local sprint_time = def_sprint_time
 local recover_time = 0
 local sprinting = 0
+local def_flash_time = 5
+local flash_time = 0
+
 
 function love.update(dt)
   cupid.update(dt)
   time  = time + dt
   hurt_time = hurt_time - dt
   recover_time = recover_time + dt
-
   -- print(recover_time)
+
+  if flash_on then
+    flash_time = flash_time + dt
+    if flash_time >= def_flash_time then
+      flash_on = 0
+      flash_time = 0
+    end
+  end
 
 
   if sprinting == 0 and sprint_time < 5 then
@@ -475,12 +515,14 @@ function love.update(dt)
   end
 end
 
-local function myStencilFunction()
-   love.graphics.rectangle("fill", 40, 40, 1200, 640)
-end
+-- local flash_on = 1
 
 local function light_circle()
+  if flash_on == 0 then
    love.graphics.circle("fill", player.x+16, player.y+16, 100, 100)
+  else
+   love.graphics.circle("fill", player.x+16, player.y+16, 260, 260)
+  end
 end
 
 
@@ -492,9 +534,10 @@ local function draw_button(box)
   love.graphics.rectangle("fill", box.x, box.y, box.w, box.h)
 end
 
--- local function add_flash()
+local function add_flash()
+  local flash = freespot(32, 32)
 
--- end
+end
 
 function love.draw()
   love.graphics.clear(0.55, 0.5, 0.7)
@@ -505,7 +548,6 @@ function love.draw()
   end
 
 
-
   love.graphics.setColor(0.537, 0.318, 0.161)
   love.graphics.rectangle("fill", 600, 30, 80, 10)
 
@@ -513,8 +555,11 @@ function love.draw()
   draw_centered("EXIT", 25, font)
 
   if diamond_collected == 0 then draw_sprite(images.diamond, diamond) end
-
   draw_animated(images.coin, coin)
+
+  for _, flash in ipairs(flashes) do
+    draw_sprite(images.flash, flash)
+  end
 
   love.graphics.setColor(1,1,1)
 
@@ -539,7 +584,6 @@ function love.draw()
     -- print(diff)
     if diff > math.pi then diff = diff - 2*math.pi end
     if diff < -math.pi then diff = diff + 2*math.pi end
-
 
     if math.abs(diff) <= math.rad(45) and dist <= 100 then
         love.graphics.setColor(.5,.2,0)
@@ -625,7 +669,7 @@ end
 function love.mousepressed(x, y, button, istouch, presses)
   -- print(x, y)
   if x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
-    print("asd")
+    -- print("asd")
     if darkness_checkbox.active == 0 then
       darkness_checkbox.active = 1
       darkness_checkbox.color = {0.18, 0.8, 0.44}
