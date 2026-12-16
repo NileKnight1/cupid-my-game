@@ -408,6 +408,12 @@ local function draw_centered(text, y, f)
   love.graphics.printf(text, 0, y, WIDTH, "center")
 end
 
+local function draw_font(text, x, y, f)
+  love.graphics.setFont(f)
+  love.graphics.printf(text, x, y, WIDTH)
+end
+
+
 function love.update(dt)
   cupid.update(dt)
   time  = time + dt
@@ -441,6 +447,20 @@ end
 
 local function light_circle()
    love.graphics.circle("fill", player.x+16, player.y+16, 100, 100)
+end
+
+local darkness_checkbox = {x = 1280/2-15, y = 400, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+
+local morehealth_checkbox = {x = 1280/2-15, y = 450, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+
+
+
+local function draw_button(box)
+  -- print(box.color[1])
+  -- print(box.color[2])
+  -- print(box.color[3])
+  love.graphics.setColor(box.color[1], box.color[2], box.color[3])
+  love.graphics.rectangle("fill", box.x, box.y, box.w, box.h)
 end
 
 function love.draw()
@@ -513,12 +533,14 @@ function love.draw()
   -- love.graphics.rectangle("fill", 40, 40, 1240, 680)
   -- love.graphics.setStencilTest()
 
-   love.graphics.stencil(light_circle, "replace", 2)
-
+  love.graphics.stencil(light_circle, "replace", 2)
   love.graphics.setStencilTest("equal", 0)
-
   love.graphics.setColor(0, 0, 0, 1)
-  love.graphics.rectangle("fill", 0, 0, 1280, 720)
+
+  if state ~= "play" or darkness_checkbox.active == 1 then
+    love.graphics.rectangle("fill", 0, 0, 1280, 720)
+  end
+
   love.graphics.setStencilTest()
 
   love.graphics.setColor(1, 1, 1)
@@ -531,7 +553,7 @@ function love.draw()
 
   if state ~= "play" then
     love.graphics.setColor(0.12, 0.1, 0.18)
-    love.graphics.rectangle("fill", 120, 160, WIDTH - 240, 240)
+    love.graphics.rectangle("fill", 120, 160, WIDTH - 240, 300)
     love.graphics.setColor(1, 1, 1)
   end
   if state == "title" then
@@ -539,6 +561,12 @@ function love.draw()
     draw_centered("You have to steal the diamond and escape through the exit.", 270, font)
     draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
     draw_centered("Best: " .. best, 350, font)
+    -- draw_centered("Full darkness?", 400, font)
+    draw_font("Full darkness?", 470, 400, font)
+    draw_font("More Health?", 470, 450, font)
+    draw_button(darkness_checkbox)
+    draw_button(morehealth_checkbox)
+
 
   elseif state == "over" then
     draw_centered("Game over", 190, bigfont)
@@ -553,6 +581,29 @@ function love.draw()
 
 end
 
+function love.mousepressed(x, y, button, istouch, presses)
+  -- print(x, y)
+  if x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
+    print("asd")
+    if darkness_checkbox.active == 0 then
+      darkness_checkbox.active = 1
+      darkness_checkbox.color = {0.18, 0.8, 0.44}
+    else
+      darkness_checkbox.active = 0
+      darkness_checkbox.color = {1, 1, 1}
+    end
+  end
+  if x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
+    print("asd")
+    if darkness_checkbox.active == 0 then
+      darkness_checkbox.active = 1
+      darkness_checkbox.color = {0.18, 0.8, 0.44}
+    else
+      darkness_checkbox.active = 0
+      darkness_checkbox.color = {1, 1, 1}
+    end
+  end
+end
 
 function love.keypressed(key)
   if key == "escape" then
