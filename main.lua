@@ -430,17 +430,25 @@ function love.update(dt)
 
   -- print(recover_time)
 
-  if recover_time >= def_recover_time and  sprinting == 0 then
-    sprint_time = def_sprint_time
+
+  if sprinting == 0 and sprint_time < 5 then
+    sprint_time = sprint_time + dt*2
+    sprint_time = math.min(sprint_time, def_sprint_time)
   end
+
+
+  -- if recover_time >= def_recover_time and sprinting == 0 then
+  --   sprint_time = def_sprint_time
+  -- end
 
   if sprinting == 1 then
     sprint_time = sprint_time - dt
     -- print("uh")
-    print(sprint_time)
+    -- print(sprint_time)
     if sprint_time <= 0 then
       player.speed = player.speed1
       recover_time = 0
+      sprinting = 0
     end
   else
   end
@@ -484,6 +492,10 @@ local function draw_button(box)
   love.graphics.rectangle("fill", box.x, box.y, box.w, box.h)
 end
 
+-- local function add_flash()
+
+-- end
+
 function love.draw()
   love.graphics.clear(0.55, 0.5, 0.7)
 
@@ -504,6 +516,7 @@ function love.draw()
 
   draw_animated(images.coin, coin)
 
+  love.graphics.setColor(1,1,1)
 
   for _, guard in ipairs(guards) do
     draw_sprite(images.slime, guard)
@@ -566,10 +579,18 @@ function love.draw()
 
   love.graphics.setColor(1, 1, 1)
   love.graphics.setFont(font)
-  love.graphics.print("Coins: " .. score, 48, 9, math.rad(0))
+  love.graphics.print("Coins: " .. score, 48, 6, math.rad(0))
   for i = 1, hearts do
     draw_sprite(images.heart, { x = WIDTH - 8 - 36 * i, y = 4, w = 32, h = 32 })
   end
+
+  love.graphics.setColor(0.55, 0.5, 0.7)
+  love.graphics.rectangle("fill", 170, 7, 100, 25)
+  love.graphics.setColor(0.580, 0.000, 0.827)
+
+  -- print(sprint_time)
+  love.graphics.rectangle("fill", 170, 7, 100/3*sprint_time, 25)
+
 
 
   if state ~= "play" then
@@ -587,7 +608,6 @@ function love.draw()
     draw_font("More Health?", 470, 450, font)
     draw_button(darkness_checkbox)
     draw_button(morehealth_checkbox)
-
 
   elseif state == "over" then
     draw_centered("Game over", 190, bigfont)
@@ -633,15 +653,17 @@ function love.keypressed(key, scancode, isrepeat)
   -- print(key)
   if key == "lshift" and sprint_time > 0 then
     player.speed = player.speed2
+    sprinting = 1
   end
+
   -- print(isrepeat)
   -- print(scancode)
 end
-
 
 function love.keyreleased(key, scancode)
   if key == "lshift" then
     if recover_time >= def_recover_time then recover_time = 0 end
     player.speed = player.speed1
+    sprinting = 0
   end
 end
