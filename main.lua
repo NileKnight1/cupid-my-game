@@ -1,7 +1,7 @@
 local cupid = require("cupid")
 
 local WIDTH, HEIGHT = 1280, 720
-local player =  {x = 150, y = 150, w = 35, h = 35, speed = 150}
+local player =  {x = 150, y = 150, w = 35, h = 35, speed = 150, speed1 = 150, speed2 = 500}
 local walls = {
   {x = 0, y = 0, w = WIDTH, h = 40},
   {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
@@ -20,14 +20,6 @@ local walls = {
 
   -- {x = 400, y = 150, w = 300, h = 40},
 
-
-
-
-
-
-
-
-
 }
 
 local coin
@@ -39,7 +31,7 @@ local score = 0
 local best = 0
 local time = 0
 local hurt_time = 0
-local hearts = 20
+local hearts = 0
 
 local diamond_collected = 0
 
@@ -49,6 +41,11 @@ local images = {}
 local sounds = {}
 
 local font, bigfont
+
+
+local darkness_checkbox = {x = 1280/2-15, y = 400, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+local morehealth_checkbox = {x = 1280/2-15, y = 450, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+
 
 
 local function draw_sprite(image, box)
@@ -115,7 +112,13 @@ end
 local function start_game()
   state = "play"
   score = 0
-  hearts = 20
+
+  if morehealth_checkbox.active == 1 then
+    hearts = 20
+  else
+    hearts = 3
+  end
+
   hurt_time = 0
   player.x, player.y = 120, 600
   slimes = {}
@@ -413,12 +416,35 @@ local function draw_font(text, x, y, f)
   love.graphics.printf(text, x, y, WIDTH)
 end
 
+local def_sprint_time = 3
+local def_recover_time = 1.5
+local sprint_time = def_sprint_time
+local recover_time = 0
+local sprinting = 0
 
 function love.update(dt)
   cupid.update(dt)
   time  = time + dt
-
   hurt_time = hurt_time - dt
+  recover_time = recover_time + dt
+
+  -- print(recover_time)
+
+  if recover_time >= def_recover_time and  sprinting == 0 then
+    sprint_time = def_sprint_time
+  end
+
+  if sprinting == 1 then
+    sprint_time = sprint_time - dt
+    -- print("uh")
+    print(sprint_time)
+    if sprint_time <= 0 then
+      player.speed = player.speed1
+      recover_time = 0
+    end
+  else
+  end
+
 
   if diamond_collected == 1 then
     if player.x > 570 and player.x < 670 and player.y < 50 then
@@ -448,11 +474,6 @@ end
 local function light_circle()
    love.graphics.circle("fill", player.x+16, player.y+16, 100, 100)
 end
-
-local darkness_checkbox = {x = 1280/2-15, y = 400, h = 30, w = 30, color = {1, 1, 1}, active = 0}
-
-local morehealth_checkbox = {x = 1280/2-15, y = 450, h = 30, w = 30, color = {1, 1, 1}, active = 0}
-
 
 
 local function draw_button(box)
@@ -593,20 +614,34 @@ function love.mousepressed(x, y, button, istouch, presses)
       darkness_checkbox.color = {1, 1, 1}
     end
   end
-  if x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
+  if x > morehealth_checkbox.x and x < morehealth_checkbox.x + morehealth_checkbox.w and  y > morehealth_checkbox.y and y < morehealth_checkbox.y + morehealth_checkbox.h  then
     print("asd")
-    if darkness_checkbox.active == 0 then
-      darkness_checkbox.active = 1
-      darkness_checkbox.color = {0.18, 0.8, 0.44}
+    if morehealth_checkbox.active == 0 then
+      morehealth_checkbox.active = 1
+      morehealth_checkbox.color = {0.18, 0.8, 0.44}
     else
-      darkness_checkbox.active = 0
-      darkness_checkbox.color = {1, 1, 1}
+      morehealth_checkbox.active = 0
+      morehealth_checkbox.color = {1, 1, 1}
     end
   end
 end
 
-function love.keypressed(key)
+function love.keypressed(key, scancode, isrepeat)
   if key == "escape" then
     love.event.quit()
+  end
+  -- print(key)
+  if key == "lshift" and sprint_time > 0 then
+    player.speed = player.speed2
+  end
+  -- print(isrepeat)
+  -- print(scancode)
+end
+
+
+function love.keyreleased(key, scancode)
+  if key == "lshift" then
+    if recover_time >= def_recover_time then recover_time = 0 end
+    player.speed = player.speed1
   end
 end
