@@ -1,7 +1,7 @@
 local cupid = require("cupid")
 
 local WIDTH, HEIGHT = 1280, 720
-local player =  {x = 150, y = 150, w = 35, h = 35, speed = 150, speed1 = 150, speed2 = 500}
+local player =  {x = 120, y = 600, w = 35, h = 35, speed = 150, speed1 = 150, speed2 = 500}
 local walls = {
   {x = 0, y = 0, w = WIDTH, h = 40},
   {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
@@ -49,8 +49,8 @@ local sounds = {}
 local font, bigfont
 
 
-local darkness_checkbox = {x = 1280/2-15, y = 400, h = 30, w = 30, color = {1, 1, 1}, active = 0}
-local morehealth_checkbox = {x = 1280/2-15, y = 450, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+local darkness_checkbox = {x = 690, y = 400, h = 30, w = 30, color = {1, 1, 1}, active = 0}
+local morehealth_checkbox = {x = 690, y = 450, h = 30, w = 30, color = {1, 1, 1}, active = 0}
 
 
 
@@ -133,7 +133,6 @@ end
 
 local function start_game()
   state = "play"
-  score = 0
 
   if morehealth_checkbox.active == 1 then
     hearts = 20
@@ -141,10 +140,18 @@ local function start_game()
     hearts = 3
   end
 
+  score = 0
+  best = 0
+  time = 0
   hurt_time = 0
-  player.x, player.y = 120, 600
-  slimes = {}
+  diamond_collected = 0
+  flash_on = 0
+  stick_on = 0
+  sticks = {}
   guards = {}
+  flashes = {}
+
+  player.x, player.y = 120, 600
   -- print(slime.p1[1])
 
 
@@ -571,6 +578,19 @@ local function draw_button(box)
   love.graphics.rectangle("fill", box.x, box.y, box.w, box.h)
 end
 
+local function draw_checkbox(box, x, y, r)
+  love.graphics.setColor(box.color[1], box.color[2], box.color[3])
+  love.graphics.circle("fill", x, y+r, r)
+  love.graphics.setColor(1,1,1)
+  love.graphics.setLineWidth(3)
+  love.graphics.circle("line", x, y+r, r)
+  love.graphics.setLineWidth(1)
+
+
+end
+
+
+
 local function add_flash()
   local flash = freespot(32, 32)
 
@@ -722,9 +742,14 @@ function love.draw()
 
 
   if state ~= "play" then
-    love.graphics.setColor(0.12, 0.1, 0.18)
-    love.graphics.rectangle("fill", 120, 160, WIDTH - 240, 300)
-    love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(0.28, 0.04, 0.05)
+    love.graphics.rectangle("fill", 250, 160, WIDTH - 500, 350)
+    love.graphics.setColor(0.42, 0.42, 0.45)
+    love.graphics.setLineWidth(6)
+    love.graphics.rectangle("line", 250, 160, WIDTH - 500, 350)
+    love.graphics.setLineWidth(1)
+    love.graphics.setColor(0.62, 0.6, 0.63)
+
   end
   if state == "title" then
     draw_centered("Heist Game",  190, bigfont)
@@ -732,20 +757,32 @@ function love.draw()
     draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
     draw_centered("Best: " .. best, 350, font)
     -- draw_centered("Full darkness?", 400, font)
-    draw_font("Full darkness?", 470, 400, font)
-    draw_font("More Health?", 470, 450, font)
-    draw_button(darkness_checkbox)
-    draw_button(morehealth_checkbox)
+    draw_font("Full darkness?", 540, 400, font)
+    draw_font("More Health?", 540, 450, font)
+    draw_checkbox(darkness_checkbox, 700, 408, 10)
+    draw_checkbox(morehealth_checkbox, 700, 458, 10)
+
+    -- draw_checkbox(morehealth_checkbox)
 
   elseif state == "over" then
-    draw_centered("Game over", 190, bigfont)
+    draw_centered("You lose!", 190, bigfont)
     draw_centered("Coins: " .. score, 270, font)
     draw_centered("Press Space to play again.", 300, font)
     draw_centered("Best: " .. best, 350, font)
+    draw_font("Full darkness?", 540, 400, font)
+    draw_font("More Health?", 540, 450, font)
+    draw_checkbox(darkness_checkbox, 700, 408, 10)
+    draw_checkbox(morehealth_checkbox, 700, 458, 10)
   elseif state == "win" then
     draw_centered("You Win", 190, bigfont)
     draw_centered("Coins: " .. score, 270, font)
+    draw_centered("Press Space to play again.", 300, font)
+
     draw_centered("Best: " .. best, 350, font)
+    draw_font("Full darkness?", 540, 400, font)
+    draw_font("More Health?", 540, 450, font)
+    draw_checkbox(darkness_checkbox, 700, 408, 10)
+    draw_checkbox(morehealth_checkbox, 700, 458, 10)
   end
 
 end
@@ -794,6 +831,7 @@ function love.mousepressed(x, y, button, istouch, presses)
     print("snj")
     guards[guard].sleep = 5
 
+    stick_on = 0
     -- print(guard_n)
     -- print(min_dist)
   end
