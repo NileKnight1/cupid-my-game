@@ -35,7 +35,9 @@ local hearts = 0
 
 local diamond_collected = 0
 local flash_on = 0
+local stick_on = 0
 
+local sticks = {}
 
 
 local guards = {}
@@ -103,6 +105,14 @@ local function place_flash()
   until not cupid.overlaps(flash, player)
 end
 
+local function place_stick()
+  repeat
+    stick = freespot(32 , 32)
+    table.insert(sticks, stick)
+  until not cupid.overlaps(stick, player)
+end
+
+
 
 local function add_slime()
   local slime
@@ -142,6 +152,8 @@ local function start_game()
     place_flash()
   end
 
+  place_stick()
+
   local guard = {x = 100, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
   table.insert(guards, guard)
 
@@ -162,6 +174,10 @@ local function start_game()
 
   guard = {x = 1120, y = 200, w = 32, h = 32, vx = 0, vy = 50, mode = "y", p1 = 200, p2 = 600, p0 = 1140}
   table.insert(guards, guard)
+
+  for i = 1, #guards do
+    guards[i].sleep = 0
+  end
 
 
   -- local slimxe = {150, 150 32, 32}
@@ -201,6 +217,16 @@ local function update_player(dt)
       place_flash()
     end
   end
+
+  for i = #sticks, 1, -1 do
+    if cupid.overlaps(player, sticks[i]) then
+      table.remove(sticks, i)
+      play(sounds.flash)
+      stick_on = 1
+      place_stick()
+    end
+  end
+
 end
 
 local function update_guards(dt)
@@ -214,7 +240,6 @@ local function update_guards(dt)
     if hit.up or hit.down then
       guard.vy = -guard.vy
     end
-
 
     -- guard.vy =  50
 
@@ -255,16 +280,7 @@ local function update_guards(dt)
         guard.vx = 50
       else guard.vx = 0
       end
-
-
-
-
-
     end
-
-
-
-
 
 
 
@@ -326,7 +342,23 @@ local function update_guards(dt)
       end
     end
 
-    if hurt_time <= 0 and cupid.overlaps(player, guard) then
+
+    if guard.sleep > 0 then
+      guard.vx = 0
+      guard.vy = 0
+      guard.see = 0
+      guard.sleep = guard.sleep - dt
+      -- print("xxsx")
+      if guard.sleep < 0 then
+        guard.sleep = 0
+        guard.vx = 1
+        guard.vy = 1
+      end
+
+    end
+
+
+    if hurt_time <= 0 and cupid.overlaps(player, guard) and guard.sleep == 0 then
       hearts = hearts -1
       hurt_time = 1.5
       play(sounds.hurt)
@@ -386,7 +418,8 @@ local function update_slimes(dt)
 
 
 
-    if hurt_time <= 0 and cupid.overlaps(player, slime) then
+
+    if hurt_time <= 0 and cupid.overlaps(player, slime) and guard.sleep == 0 then
       hearts = hearts -1
       hurt_time = 1.5
       play(sounds.hurt)
@@ -413,10 +446,12 @@ function love.load()
   images.slime = love.graphics.newImage("sprites/slime.png")
   images.diamond = love.graphics.newImage("sprites/diamond.png")
   images.flash = love.graphics.newImage("sprites/flash.png")
+  images.stick = love.graphics.newImage("sprites/stick.png")
 
   sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
   sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
   sounds.flash = love.audio.newSource("sfx/flash_collect.wav", "static")
+  sounds.hit = love.audio.newSource("sfx/hurt.wav", "static")
 
   best = cupid.load("best", 0)
 
@@ -561,6 +596,11 @@ function love.draw()
     draw_sprite(images.flash, flash)
   end
 
+
+  for _, stick in ipairs(sticks) do
+    draw_sprite(images.stick, stick)
+  end
+
   love.graphics.setColor(1,1,1)
 
   for _, guard in ipairs(guards) do
@@ -575,6 +615,8 @@ function love.draw()
     local dy = guard.y + guard.h/2 - player.y - player.h/2
     -- print(math.sqrt(math.pow(dx, 2) + math.pow(dy, 2)))
     local dist = math.sqrt(math.pow(dx, 2) + math.pow(dy, 2))
+
+    guard.dist = dist
 
     local facing = math.atan2(guard.vy, guard.vx)
     local to_player = math.atan2(-dy, -dx)
@@ -593,7 +635,10 @@ function love.draw()
       guard.see = 0
     end
     -- love.graphics.arc("fill", guard.x + guard.w/2, guard.y + guard.h/2, 50, 1, 5)
-    love.graphics.arc("line", guard.x + guard.w/2, guard.y + guard.h/2, 100, facing - math.rad(45), facing + math.rad(45))
+    if guard.sleep == 0 then
+      love.graphics.arc("line", guard.x + guard.w/2, guard.y + guard.h/2, 100, facing - math.rad(45), facing + math.rad(45))
+    end
+    love.graphics.setColor(1,1,1)
 
     -- love.graphics.circle("line", slime.x + slime.w/2, slime.y + slime.h/2, 100, 100)
   end
@@ -636,6 +681,11 @@ function love.draw()
   love.graphics.rectangle("fill", 170, 7, 100/3*sprint_time, 25)
 
 
+  if stick_on == 1 then
+    local stick = {x = player.x+16, y = player.y, h = 32, w = 32}
+    draw_sprite(images.stick, stick)
+  end
+
 
   if state ~= "play" then
     love.graphics.setColor(0.12, 0.1, 0.18)
@@ -668,7 +718,7 @@ end
 
 function love.mousepressed(x, y, button, istouch, presses)
   -- print(x, y)
-  if x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
+  if state ~= "play" and x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
     -- print("asd")
     if darkness_checkbox.active == 0 then
       darkness_checkbox.active = 1
@@ -678,7 +728,7 @@ function love.mousepressed(x, y, button, istouch, presses)
       darkness_checkbox.color = {1, 1, 1}
     end
   end
-  if x > morehealth_checkbox.x and x < morehealth_checkbox.x + morehealth_checkbox.w and  y > morehealth_checkbox.y and y < morehealth_checkbox.y + morehealth_checkbox.h  then
+  if state ~= "play" and x > morehealth_checkbox.x and x < morehealth_checkbox.x + morehealth_checkbox.w and  y > morehealth_checkbox.y and y < morehealth_checkbox.y + morehealth_checkbox.h  then
     print("asd")
     if morehealth_checkbox.active == 0 then
       morehealth_checkbox.active = 1
@@ -688,6 +738,31 @@ function love.mousepressed(x, y, button, istouch, presses)
       morehealth_checkbox.color = {1, 1, 1}
     end
   end
+
+  if state == "play" and stick_on == 1 then
+    play(sounds.hit)
+
+    local min_dist = 999
+    local guard = nil
+
+    for i = 1, #guards do
+      -- print(guard.dist)
+      if min_dist > guards[i].dist and guards[i].sleep == 0 then
+        min_dist = guards[i].dist
+        guard = i
+        -- print(guards[i])
+      end
+    end
+
+    if guard == nil then return end
+
+    print("snj")
+    guards[guard].sleep = 5
+
+    -- print(guard_n)
+    -- print(min_dist)
+  end
+
 end
 
 function love.keypressed(key, scancode, isrepeat)
