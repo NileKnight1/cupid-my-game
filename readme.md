@@ -18,6 +18,6 @@ A game made with Lua/Love
 - Left click to use stick.
 
 ### Play Now
--
+- https://cupid.hackclub.com/play/0dxqhgwz1s
 
-<img src="ss.png" alt="Screenshot" width="600">
+<img src="ss.png" width="600">
