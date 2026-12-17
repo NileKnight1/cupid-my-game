@@ -135,7 +135,7 @@ local function start_game()
   state = "play"
 
   if morehealth_checkbox.active == 1 then
-    hearts = 20
+    hearts = 5
   else
     hearts = 3
   end
@@ -452,7 +452,7 @@ function love.load()
   images.player = love.graphics.newImage("sprites/player.png")
   images.coin = cupid.sprite("sprites/coin.png")
   images.heart = love.graphics.newImage("sprites/heart.png")
-  images.slime = love.graphics.newImage("sprites/slime.png")
+  images.slime = love.graphics.newImage("sprites/guard.png")
   images.diamond = love.graphics.newImage("sprites/diamond.png")
   images.flash = love.graphics.newImage("sprites/flash.png")
   images.stick = love.graphics.newImage("sprites/stick.png")
@@ -743,10 +743,10 @@ function love.draw()
 
   if state ~= "play" then
     love.graphics.setColor(0.28, 0.04, 0.05)
-    love.graphics.rectangle("fill", 250, 160, WIDTH - 500, 350)
+    love.graphics.rectangle("fill", 230, 160, WIDTH - 460, 350)
     love.graphics.setColor(0.42, 0.42, 0.45)
     love.graphics.setLineWidth(6)
-    love.graphics.rectangle("line", 250, 160, WIDTH - 500, 350)
+    love.graphics.rectangle("line", 230, 160, WIDTH - 460, 350)
     love.graphics.setLineWidth(1)
     love.graphics.setColor(0.62, 0.6, 0.63)
 
@@ -754,7 +754,7 @@ function love.draw()
   if state == "title" then
     draw_centered("Heist Game",  190, bigfont)
     draw_centered("You have to steal the diamond and escape through the exit.", 270, font)
-    draw_centered("Arrow keys or WASD to move. Press Space to start.", 300, font)
+    draw_centered("Arrow keys or WASD to move, shift to sprint, left click to use stick. Press Space to start.", 300, font)
     draw_centered("Best: " .. best, 350, font)
     -- draw_centered("Full darkness?", 400, font)
     draw_font("Full darkness?", 540, 400, font)
@@ -767,7 +767,7 @@ function love.draw()
   elseif state == "over" then
     draw_centered("You lose!", 190, bigfont)
     draw_centered("Coins: " .. score, 270, font)
-    draw_centered("Press Space to play again.", 300, font)
+    draw_centered("Space to restart.", 300, font)
     draw_centered("Best: " .. best, 350, font)
     draw_font("Full darkness?", 540, 400, font)
     draw_font("More Health?", 540, 450, font)
@@ -776,8 +776,7 @@ function love.draw()
   elseif state == "win" then
     draw_centered("You Win", 190, bigfont)
     draw_centered("Coins: " .. score, 270, font)
-    draw_centered("Press Space to play again.", 300, font)
-
+    draw_centered("Space to play again.", 300, font)
     draw_centered("Best: " .. best, 350, font)
     draw_font("Full darkness?", 540, 400, font)
     draw_font("More Health?", 540, 450, font)
