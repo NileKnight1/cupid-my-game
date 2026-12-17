@@ -177,6 +177,8 @@ local function start_game()
 
   for i = 1, #guards do
     guards[i].sleep = 0
+    guards[i].min = 0
+
   end
 
 
@@ -351,8 +353,8 @@ local function update_guards(dt)
       -- print("xxsx")
       if guard.sleep < 0 then
         guard.sleep = 0
-        guard.vx = 1
-        guard.vy = 1
+        guard.vx = 50
+        guard.vy = 50
       end
 
     end
@@ -592,6 +594,7 @@ function love.draw()
   if diamond_collected == 0 then draw_sprite(images.diamond, diamond) end
   draw_animated(images.coin, coin)
 
+
   for _, flash in ipairs(flashes) do
     draw_sprite(images.flash, flash)
   end
@@ -603,8 +606,39 @@ function love.draw()
 
   love.graphics.setColor(1,1,1)
 
+  local min_dist = 999
+  local guard_n = nil
+
+  for i = 1, #guards do
+    -- print(guard.dist)
+    guards[i].min = 0
+    if guards[i].dist == nil then break end
+    if min_dist > guards[i].dist and guards[i].sleep == 0 then
+      min_dist = guards[i].dist
+      guard_n = i
+      -- print(guards[i])
+    end
+  end
+
+  if guard_n ~= nil and min_dist <= 80 and stick_on then
+    guards[guard_n].min = 1
+  end
+
   for _, guard in ipairs(guards) do
+    -- if guard.dist
     draw_sprite(images.slime, guard)
+
+    if guard.min == 1 then
+      love.graphics.setBlendMode("add")
+      draw_sprite(images.slime, guard)
+
+      -- love.graphics.setColor(1, 1, 1, 0.3)
+      -- love.graphics.rectangle("fill", guarwd.x, guard.y, guard.w, guard.h)
+    end
+
+    love.graphics.setBlendMode("alpha")
+    love.graphics.setColor(1, 1, 1)
+
     -- print(slime)
     -- print(slime.x)
     -- print(slime.h)
@@ -755,6 +789,7 @@ function love.mousepressed(x, y, button, istouch, presses)
     end
 
     if guard == nil then return end
+    if min_dist > 80 then return end
 
     print("snj")
     guards[guard].sleep = 5
