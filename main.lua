@@ -39,13 +39,14 @@ local hearts = 0
 local diamond_collected = 0
 local flash_on = 0
 local stick_on = 0
-local equipped_smoke_bombs = 0
 
+local equipped_smoke_bombs = 3
 local trapped = 0
+local hidden = 0
 
-local sticks = {}
 
 local guards = {}
+local sticks = {}
 local flashes = {}
 local traps = {}
 local smoke_bombs = {}
@@ -298,7 +299,7 @@ local function update_player(dt)
       for j = 1, #guards do
         if guards[j].dist <= 250 then
           guards[j].force_see = 1
-          print("trig")
+          -- print("trig")
         end
       end
     end
@@ -398,7 +399,7 @@ local function update_guards(dt)
     -- print(guard.x )
     -- print(guard.p1[1])
 
-    if guard.see == 1 then
+    if guard.see == 1 and hidden == 0 then
       guard.vx, guard.vy = 300, 300
 
       if guard.x > player.x then
@@ -411,7 +412,7 @@ local function update_guards(dt)
       else
         if guard.vy < 0 then guard.vy = -guard.vy end
       end
-    elseif guard.force_see == 1 then
+    elseif guard.force_see == 1 and hidden == 0 then
         guard.vx, guard.vy = 100, 100
 
       if guard.x > player.x then
@@ -439,7 +440,7 @@ local function update_guards(dt)
       guard.see = 0
       guard.force_see = 0
       guard.sleep = guard.sleep - dt
-      -- print("xxsx")
+      -- print("xx")
       if guard.sleep < 0 then
         guard.sleep = 0
         guard.vx = 50
@@ -449,7 +450,7 @@ local function update_guards(dt)
     end
 
 
-    if hurt_time <= 0 and cupid.overlaps(player, guard) and guard.sleep == 0 then
+    if hurt_time <= 0 and cupid.overlaps(player, guard) and guard.sleep == 0 and hidden == 0 then
       hearts = hearts -1
       hurt_time = 1.5
       play(sounds.hurt)
@@ -550,6 +551,12 @@ function love.update(dt)
     end
   end
 
+  for i = #active_bombs, 1, -1 do
+    active_bombs[i].time = active_bombs[i].time - dt
+    if active_bombs[i].time <= 0 then
+      table.remove(active_bombs, i)
+    end
+  end
 
   if sprinting == 0 and sprint_time < 5 then
     sprint_time = sprint_time + dt*2
@@ -583,6 +590,8 @@ function love.update(dt)
     -- if math.abs(player.x - 600) >
 
   end
+
+
 
 
   if state == "play" then
@@ -668,8 +677,6 @@ function love.draw()
   end
 
 
-
-
   love.graphics.setColor(1,1,1)
 
   local min_dist = 999
@@ -750,6 +757,7 @@ function love.draw()
     draw_sprite(images.player, player)
   end
 
+
   -- love.graphics.stencil(myStencilFunction, "replace", 1)
 
   -- love.graphics.setStencilTest("greater", 0)
@@ -782,15 +790,31 @@ function love.draw()
   -- print(sprint_time)
   love.graphics.rectangle("fill", 170, 7, 100/3*sprint_time, 25)
 
-
   if stick_on == 1 then
     local stick = {x = player.x+16, y = player.y, h = 32, w = 32}
     draw_sprite(images.stick, stick)
   end
 
-  for _, item in ipairs(active_bombs) do
-    love.graphics.setColor(0.788, 0.816, 0.824, 0.9)
-    love.graphics.circle("fill", item.x, item.y, 100)
+  local smoke_bombs_hidden = 0
+
+  for i = 1, #active_bombs do
+    local item = active_bombs[i]
+    love.graphics.setColor(0.788, 0.816, 0.824, item.time/5*0.9)
+    local r = 100
+    love.graphics.circle("fill", item.x, item.y, r)
+
+    if item.x+r >= player.x and item.x-r <= player.x and item.y+r >= player.y and item.y-r <= player.y then
+      smoke_bombs_hidden = smoke_bombs_hidden + 1
+    end
+
+  if smoke_bombs_hidden > 0 then
+    hidden = 1
+  else
+    hidden = 0
+  end
+
+
+
     -- print(player.x, item.x)
   end
 
