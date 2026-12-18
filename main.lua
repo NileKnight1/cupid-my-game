@@ -40,17 +40,18 @@ local diamond_collected = 0
 local flash_on = 0
 local stick_on = 0
 
-local equipped_smoke_bombs = 3
+local equipped_smoke_bombs = 0
 local trapped = 0
 local hidden = 0
 
-
+local infos = {}
 local guards = {}
 local sticks = {}
 local flashes = {}
 local traps = {}
 local smoke_bombs = {}
 local active_bombs = {}
+
 
 
 local images = {}
@@ -76,6 +77,11 @@ local function draw_animated(sprite, box)
   local scaleX = box.w / sprite.width
   local scaley = box.h / sprite.height
   love.graphics.draw(sprite.image, sprite.quads[frame], box.x, box.y, 0, scalex, scaley)
+end
+
+local function draw_info(text)
+  local info = {text = text, y= 120, time = 5}
+  table.insert(infos, info)
 end
 
 local function play(sound)
@@ -166,6 +172,8 @@ local function start_game()
   else
     hearts = 3
   end
+
+  -- draw_info("Game started.")
 
   score = 0
   best = 0
@@ -259,12 +267,14 @@ local function update_player(dt)
 
   if cupid.overlaps(player, diamond) then
     diamond_collected = 1
+    draw_info("Now find the exit.")
   end
 
   for i = #flashes, 1, -1 do
     if cupid.overlaps(player, flashes[i]) then
       table.remove(flashes, i)
       play(sounds.collect)
+      draw_info("You got temporary increased light range.")
       flash_on = 1
       flash_time = 0
       place_flash()
@@ -275,6 +285,7 @@ local function update_player(dt)
     if cupid.overlaps(player, sticks[i]) then
       table.remove(sticks, i)
       play(sounds.collect)
+      draw_info("Use this stick to paralyze guards.")
       stick_on = 1
       place_stick()
     end
@@ -285,7 +296,7 @@ local function update_player(dt)
       table.remove(smoke_bombs, i)
       play(sounds.collect)
       equipped_smoke_bombs = equipped_smoke_bombs + 1
-
+      draw_info("Use this smoke bomb to flee from guards.")
       place_smoke_bomb()
     end
   end
@@ -294,6 +305,7 @@ local function update_player(dt)
     if cupid.overlaps(player, traps[i]) then
       table.remove(traps, i)
       play(sounds.trap)
+      draw_info("Ouch .. you're trapped.")
       trapped = 3
       place_trap()
 
@@ -536,6 +548,7 @@ local function draw_font(text, x, y, font)
   love.graphics.printf(text, x, y, WIDTH)
 end
 
+
 local def_sprint_time = 3
 local def_recover_time = 1.5
 local sprint_time = def_sprint_time
@@ -590,15 +603,27 @@ function love.update(dt)
   end
 
 
-  if diamond_collected == 1 then
-    if player.x > 570 and player.x < 670 and player.y < 50 then
+  if player.x > 570 and player.x < 670 and player.y < 50 then
+    if diamond_collected == 1 then
       win()
+    else
+      draw_info("Get the diamond first.")
     end
     -- print(player.x) -- 570:670
     -- print(player.y) -- 40
-    -- if math.abs(player.x - 600) >
-
+    -- if math.abs(player.x - 600)
   end
+
+  for i = #infos, 1, -1 do
+    if info.time <= 1 then
+      info.y = info.y - dt*30
+    end
+    info.time = info.time - dt
+    if info.time <= 0 then
+      table.remove(infos, i)
+    end
+  end
+
 
 
 
@@ -818,18 +843,20 @@ function love.draw()
     if item.x+r >= player.x and item.x-r <= player.x and item.y+r >= player.y and item.y-r <= player.y then
       smoke_bombs_hidden = smoke_bombs_hidden + 1
     end
+  end
 
   if smoke_bombs_hidden > 0 then
     hidden = 1
   else
     hidden = 0
   end
-
-
-
     -- print(player.x, item.x)
-  end
 
+  for i = #infos, 1, -1 do
+    info = infos[i]
+    love.graphics.setColor(1, 1, 1, info.time/1)
+    love.graphics.printf(info.text, 0, info.y, WIDTH, "center")
+  end
 
 
   if state ~= "play" then
