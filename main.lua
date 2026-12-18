@@ -26,6 +26,9 @@ local coin
 local slimes = {}
 local diamond
 
+local max_level = 1
+local current_level = 1
+
 local state = "title"
 local score = 0
 local best = 0
@@ -36,12 +39,14 @@ local hearts = 0
 local diamond_collected = 0
 local flash_on = 0
 local stick_on = 0
+local trapped = 0
 
 local sticks = {}
 
 
 local guards = {}
 local flashes = {}
+local traps = {}
 
 local images = {}
 local sounds = {}
@@ -112,6 +117,15 @@ local function place_stick()
   until not cupid.overlaps(stick, player)
 end
 
+local function place_trap()
+  repeat
+    trap = freespot(32 , 32)
+    table.insert(traps, trap)
+  until not cupid.overlaps(trap, player)
+end
+
+
+
 
 
 local function add_slime()
@@ -160,31 +174,39 @@ local function start_game()
   end
 
   place_stick()
+  place_trap()
 
-  local guard = {x = 100, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
+
+  local guard = {x = 100, y = 100, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
   table.insert(guards, guard)
 
-  guard = {x = 220, y = 250, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 220, p2 = 700, p0 = 250}
+  guard = {x = 220, y = 250, mode = "x", p1 = 220, p2 = 700, p0 = 250}
   table.insert(guards, guard)
 
-  guard = {x = 500, y = 100, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 500, p2 = 900, p0 = 100}
+  guard = {x = 500, y = 100, mode = "x", p1 = 500, p2 = 900, p0 = 100}
   table.insert(guards, guard)
 
-  guard = {x = 900, y = 250, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 900, p2 = 1100, p0 = 250}
+  guard = {x = 900, y = 250, mode = "x", p1 = 900, p2 = 1100, p0 = 250}
   table.insert(guards, guard)
 
-  guard = {x = 900, y = 600, w = 32, h = 32, vx = 50, vy = 0, mode = "x", p1 = 900, p2 = 1100, p0 = 600}
+  guard = {x = 900, y = 600, mode = "x", p1 = 900, p2 = 1100, p0 = 600}
   table.insert(guards, guard)
 
-  guard = {x = 300, y = 150, w = 32, h = 32, vx = 0, vy = 50, mode = "y", p1 = 100, p2 = 600, p0 = 300}
+  guard = {x = 300, y = 150, mode = "y", p1 = 100, p2 = 600, p0 = 300}
   table.insert(guards, guard)
 
-  guard = {x = 1120, y = 200, w = 32, h = 32, vx = 0, vy = 50, mode = "y", p1 = 200, p2 = 600, p0 = 1140}
+  guard = {x = 1120, y = 200, mode = "y", p1 = 200, p2 = 600, p0 = 1140}
   table.insert(guards, guard)
 
   for i = 1, #guards do
+    guards[i].w = 32
+    guards[i].h = 32
+    guards[i].vx = 50
+    guards[i].vy = 50
     guards[i].sleep = 0
     guards[i].min = 0
+    guards[i].force_see = 0
+
 
   end
 
@@ -200,12 +222,19 @@ local function win()
 end
 
 
+
 local function update_player(dt)
-  local dx = cupid.input.axis("left", "right") * player.speed * dt
-  local dy = cupid.input.axis("up", "down") * player.speed * dt
-  cupid.move(player, dx, dy, walls)
-  player.dx = dx
-  player.dy = dy
+
+  if trapped == 0 then
+    local dx = cupid.input.axis("left", "right") * player.speed * dt
+    local dy = cupid.input.axis("up", "down") * player.speed * dt
+    cupid.move(player, dx, dy, walls)
+    player.dx = dx
+    player.dy = dy
+  else
+    trapped = trapped - dt
+    trapped = math.max(trapped, 0)
+  end
 
   if cupid.overlaps(player, coin) then
     score = score + 1
@@ -233,6 +262,22 @@ local function update_player(dt)
       play(sounds.flash)
       stick_on = 1
       place_stick()
+    end
+  end
+
+  for i = #traps, 1, -1 do
+    if cupid.overlaps(player, traps[i]) then
+      table.remove(traps, i)
+      play(sounds.trap)
+      trapped = 3
+      place_trap()
+
+      for j = 1, #guards do
+        if guards[j].dist <= 250 then
+          guards[j].force_see = 1
+          print("trig")
+        end
+      end
     end
   end
 
@@ -343,10 +388,23 @@ local function update_guards(dt)
       else
         if guard.vy < 0 then guard.vy = -guard.vy end
       end
+    elseif guard.force_see == 1 then
+        guard.vx, guard.vy = 100, 100
+
+      if guard.x > player.x then
+        if guard.vx > 0 then guard.vx = -guard.vx end
+      else
+        if guard.vx < 0 then guard.vx = -guard.vx end
+      end
+      if guard.y > player.y then
+        if guard.vy > 0 then guard.vy = -guard.vy end
+      else
+        if guard.vy < 0 then guard.vy = -guard.vy end
+      end
     else
-      if guard.vx == 300 then
+      if guard.vx == 300 or guard.vx == 100 then
       guard.vx, guard.vy = 75, -75
-      elseif guard.vx == -300 then
+      elseif guard.vx == -300 or guard.vx == -100 then
       guard.vx, guard.vy = -75, 75
       end
     end
@@ -356,6 +414,7 @@ local function update_guards(dt)
       guard.vx = 0
       guard.vy = 0
       guard.see = 0
+      guard.force_see = 0
       guard.sleep = guard.sleep - dt
       -- print("xxsx")
       if guard.sleep < 0 then
@@ -371,6 +430,9 @@ local function update_guards(dt)
       hearts = hearts -1
       hurt_time = 1.5
       play(sounds.hurt)
+
+      trapped = 0
+
       if hearts == 0 then
         state = "over"
         if score > best then
@@ -382,66 +444,6 @@ local function update_guards(dt)
   end
 end
 
-
-local function update_slimes(dt)
-  for _, slime in ipairs(slimes) do
-    local hit = cupid.move(slime, slime.vx * dt, slime.vy * dt, walls)
-    if hit.left or hit.right then
-      slime.vx = -slime.vx
-    end
-
-    if hit.up or hit.down then
-      slime.vy = -slime.vy
-    end
-
-    if slime.see == 1 then
-      -- print("Oh")
-      -- print(player.dx)
-      -- print(player.dy)
-      -- print(player.x)
-      -- print(player.y)
-      -- print(slime.vx)
-      -- print(slime.x)
-      -- print(player.x)
-      -- print(slime.x > player.x)
-      -- print(slime.vx)
-      slime.vx, slime.vy = 300, 300
-
-      if slime.x > player.x then
-        if slime.vx > 0 then slime.vx = -slime.vx end
-      else
-        if slime.vx < 0 then slime.vx = -slime.vx end
-      end
-      if slime.y > player.y then
-        if slime.vy > 0 then slime.vy = -slime.vy end
-      else
-        if slime.vy < 0 then slime.vy = -slime.vy end
-      end
-    else
-      if slime.vx == 300 then
-      slime.vx, slime.vy = 75, -75
-      elseif slime.vx == -300 then
-      slime.vx, slime.vy = -75, 75
-      end
-    end
-
-
-
-
-    if hurt_time <= 0 and cupid.overlaps(player, slime) and guard.sleep == 0 then
-      hearts = hearts -1
-      hurt_time = 1.5
-      play(sounds.hurt)
-      if hearts == 0 then
-        state = "over"
-        if score > best then
-          best = score
-          cupid.save("best", best)
-        end
-      end
-    end
-  end
-end
 
 
 function love.load()
@@ -456,11 +458,16 @@ function love.load()
   images.diamond = love.graphics.newImage("sprites/diamond.png")
   images.flash = love.graphics.newImage("sprites/flash.png")
   images.stick = love.graphics.newImage("sprites/stick.png")
+  images.trap = love.graphics.newImage("sprites/trap.png")
+
+
 
   sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
   sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
   sounds.flash = love.audio.newSource("sfx/flash_collect.wav", "static")
   sounds.hit = love.audio.newSource("sfx/hurt.wav", "static")
+  sounds.trap = love.audio.newSource("sfx/trap.wav", "static")
+
 
   best = cupid.load("best", 0)
 
@@ -615,14 +622,18 @@ function love.draw()
   draw_animated(images.coin, coin)
 
 
-  for _, flash in ipairs(flashes) do
-    draw_sprite(images.flash, flash)
+  for _, item in ipairs(flashes) do
+    draw_sprite(images.flash, item)
   end
 
-
-  for _, stick in ipairs(sticks) do
-    draw_sprite(images.stick, stick)
+  for _, item in ipairs(sticks) do
+    draw_sprite(images.stick, item)
   end
+
+  for _, item in ipairs(traps) do
+    draw_sprite(images.trap, item)
+  end
+
 
   love.graphics.setColor(1,1,1)
 
@@ -684,9 +695,11 @@ function love.draw()
     if math.abs(diff) <= math.rad(45) and dist <= 100 then
         love.graphics.setColor(.5,.2,0)
         guard.see = 1
-    else
+    elseif dist <= 250 then
       love.graphics.setColor(1,1,1)
       guard.see = 0
+    else
+      guard.force_see = 0
     end
     -- love.graphics.arc("fill", guard.x + guard.w/2, guard.y + guard.h/2, 50, 1, 5)
     if guard.sleep == 0 then
