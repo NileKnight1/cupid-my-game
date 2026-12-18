@@ -39,14 +39,18 @@ local hearts = 0
 local diamond_collected = 0
 local flash_on = 0
 local stick_on = 0
+local equipped_smoke_bombs = 0
+
 local trapped = 0
 
 local sticks = {}
 
-
 local guards = {}
 local flashes = {}
 local traps = {}
+local smoke_bombs = {}
+local active_bombs = {}
+
 
 local images = {}
 local sounds = {}
@@ -117,6 +121,13 @@ local function place_stick()
   until not cupid.overlaps(stick, player)
 end
 
+local function place_smoke_bomb()
+  repeat
+    smoke_bomb = freespot(32 , 32)
+    table.insert(smoke_bombs, smoke_bomb)
+  until not cupid.overlaps(smoke_bomb, player)
+end
+
 local function place_trap()
   repeat
     trap = freespot(32 , 32)
@@ -175,6 +186,8 @@ local function start_game()
 
   place_stick()
   place_trap()
+  place_smoke_bomb()
+
 
 
   local guard = {x = 100, y = 100, vx = 50, vy = 0, mode = "x", p1 = 100, p2 = 600, p0 = 100}
@@ -249,7 +262,7 @@ local function update_player(dt)
   for i = #flashes, 1, -1 do
     if cupid.overlaps(player, flashes[i]) then
       table.remove(flashes, i)
-      play(sounds.flash)
+      play(sounds.collect)
       flash_on = 1
       flash_time = 0
       place_flash()
@@ -259,9 +272,19 @@ local function update_player(dt)
   for i = #sticks, 1, -1 do
     if cupid.overlaps(player, sticks[i]) then
       table.remove(sticks, i)
-      play(sounds.flash)
+      play(sounds.collect)
       stick_on = 1
       place_stick()
+    end
+  end
+
+  for i = #smoke_bombs, 1, -1 do
+    if cupid.overlaps(player, smoke_bombs[i]) then
+      table.remove(smoke_bombs, i)
+      play(sounds.collect)
+      equipped_smoke_bombs = equipped_smoke_bombs + 1
+
+      place_smoke_bomb()
     end
   end
 
@@ -460,13 +483,19 @@ function love.load()
   images.stick = love.graphics.newImage("sprites/stick.png")
   images.trap = love.graphics.newImage("sprites/trap.png")
 
+  images.smoke_bomb = love.graphics.newImage("sprites/smoke_bomb.png")
+
+
 
 
   sounds.coin = love.audio.newSource("sfx/coin.wav", "static")
   sounds.hurt = love.audio.newSource("sfx/hurt.wav", "static")
-  sounds.flash = love.audio.newSource("sfx/flash_collect.wav", "static")
+  -- sounds.flash = love.audio.newSource("sfx/flash_collect.wav", "static")
   sounds.hit = love.audio.newSource("sfx/hurt.wav", "static")
   sounds.trap = love.audio.newSource("sfx/trap.wav", "static")
+
+  sounds.collect = love.audio.newSource("sfx/collect.wav", "static")
+
 
 
   best = cupid.load("best", 0)
@@ -634,6 +663,12 @@ function love.draw()
     draw_sprite(images.trap, item)
   end
 
+  for _, item in ipairs(smoke_bombs) do
+    draw_sprite(images.smoke_bomb, item)
+  end
+
+
+
 
   love.graphics.setColor(1,1,1)
 
@@ -753,6 +788,13 @@ function love.draw()
     draw_sprite(images.stick, stick)
   end
 
+  for _, item in ipairs(active_bombs) do
+    love.graphics.setColor(0.788, 0.816, 0.824, 0.9)
+    love.graphics.circle("fill", item.x, item.y, 100)
+    -- print(player.x, item.x)
+  end
+
+
 
   if state ~= "play" then
     love.graphics.setColor(0.28, 0.04, 0.05)
@@ -840,7 +882,7 @@ function love.mousepressed(x, y, button, istouch, presses)
     if guard == nil then return end
     if min_dist > 80 then return end
 
-    print("snj")
+    -- print("snj")
     guards[guard].sleep = 5
 
     stick_on = 0
@@ -858,6 +900,13 @@ function love.keypressed(key, scancode, isrepeat)
   if key == "lshift" and sprint_time > 0 then
     player.speed = player.speed2
     sprinting = 1
+  end
+
+  if equipped_smoke_bombs > 0 and key == "p" then
+    print("smoke")
+    equipped_smoke_bombs = equipped_smoke_bombs - 1
+    local bomb = {x = player.x + 16, y = player.y+16, time = 5}
+    table.insert(active_bombs, bomb)
   end
 
   -- print(isrepeat)
