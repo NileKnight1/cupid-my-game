@@ -182,9 +182,21 @@ local function start_game()
   diamond_collected = 0
   flash_on = 0
   stick_on = 0
-  sticks = {}
+  equipped_smoke_bombs = 0
+  trapped = 0
+  hidden = 0
+
+  infos = {}
   guards = {}
+  sticks = {}
   flashes = {}
+  traps = {}
+  smoke_bombs = {}
+  active_bombs = {}
+
+
+
+  diamond = {x = 1100, y = 600, h =32, w = 32}
 
   player.x, player.y = 120, 600
   -- print(slime.p1[1])
@@ -267,6 +279,7 @@ local function update_player(dt)
 
   if cupid.overlaps(player, diamond) then
     diamond_collected = 1
+    diamond = {x = 3100, y = 600, h =32, w = 32}
     draw_info("Now find the exit.")
   end
 
@@ -490,7 +503,7 @@ function love.load()
 
   images.player = love.graphics.newImage("sprites/player.png")
   images.coin = cupid.sprite("sprites/coin.png")
-  images.heart = love.graphics.newImage("sprites/heart.png")
+  images.heart = love.graphics.newImage("sprites/heart2.png")
   images.coin2 = love.graphics.newImage("sprites/coin2.png")
 
   images.slime = love.graphics.newImage("sprites/guard.png")
@@ -676,7 +689,7 @@ local function add_flash()
 end
 
 function love.draw()
-  love.graphics.clear(0.55, 0.5, 0.7)
+  love.graphics.clear(0.48, 0.43, 0.48)
 
   love.graphics.setColor(0.25, 0.2, 0.35)
   for _, wall in ipairs(walls) do
@@ -684,7 +697,7 @@ function love.draw()
   end
 
 
-  love.graphics.setColor(0.537, 0.318, 0.161)
+  love.graphics.setColor (0.20, 0.15, 0.19)
   love.graphics.rectangle("fill", 600, 30, 80, 10)
 
   love.graphics.setColor(1, 1, 1)
@@ -770,18 +783,19 @@ function love.draw()
     if diff > math.pi then diff = diff - 2*math.pi end
     if diff < -math.pi then diff = diff + 2*math.pi end
 
+    love.graphics.setColor(1,1,1, 0.4)
     if math.abs(diff) <= math.rad(45) and dist <= 100 then
-        love.graphics.setColor(.5,.2,0)
+        love.graphics.setColor(.5,.2,0, 0.4)
         guard.see = 1
     elseif dist <= 250 then
-      love.graphics.setColor(1,1,1)
+      love.graphics.setColor(1,1,1, 0.4)
       guard.see = 0
     else
       guard.force_see = 0
     end
     -- love.graphics.arc("fill", guard.x + guard.w/2, guard.y + guard.h/2, 50, 1, 5)
     if guard.sleep == 0 then
-      love.graphics.arc("line", guard.x + guard.w/2, guard.y + guard.h/2, 100, facing - math.rad(45), facing + math.rad(45))
+      love.graphics.arc("fill", guard.x + guard.w/2, guard.y + guard.h/2, 100, facing - math.rad(45), facing + math.rad(45))
     end
     love.graphics.setColor(1,1,1)
 
@@ -816,16 +830,23 @@ function love.draw()
   draw_sprite(images.coin2, {x=48, y=6, h=32, w=32})
   love.graphics.setFont(love.graphics.newFont("baloo.ttf", 32))
   love.graphics.print("x" .. score, 85, 0, math.rad(0))
+
+  love.graphics.setColor(1, 1, 1)
+  draw_sprite(images.smoke_bomb, {x=160, y=6, h=32, w=32})
+  love.graphics.setFont(love.graphics.newFont("baloo.ttf", 32))
+  love.graphics.print("x" .. equipped_smoke_bombs, 190, 0, math.rad(0))
+
+
   for i = 1, hearts do
     draw_sprite(images.heart, { x = WIDTH - 8 - 36 * i, y = 4, w = 32, h = 32 })
   end
 
   love.graphics.setColor(0.55, 0.5, 0.7)
-  love.graphics.rectangle("fill", 170, 7, 100, 25)
+  love.graphics.rectangle("fill", 290, 7, 100, 25)
   love.graphics.setColor(0.580, 0.000, 0.827)
 
   -- print(sprint_time)
-  love.graphics.rectangle("fill", 170, 7, 100/3*sprint_time, 25)
+  love.graphics.rectangle("fill", 290, 7, 100/3*sprint_time, 25)
 
   if stick_on == 1 then
     local stick = {x = player.x+16, y = player.y, h = 32, w = 32}

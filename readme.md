@@ -11,13 +11,20 @@ A game made with Lua/Love
   - You can play either lighten mode, or dark mode, which you will find flash lights in it.
   - You can play either classic 3 hearts mode, or more hearts if you want!
 
+### New Updates
+- Added trap which catches you and stop your movement, and alerts near guards.
+- Added smoke bomb, which used to flee from guards. (Press "P")
+- Added info system that help you through the game.
+
 
 ### Controls
 - Use WASD or Arrows to move around.
 - Use shift to sprint.
 - Left click to use stick.
+- P to use smoke bombs.
 
 ### Play Now
 - https://cupid.hackclub.com/play/0dxqhgwz1s
+
 
 <img src="ss.png" width="600">
