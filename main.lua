@@ -55,6 +55,7 @@ local active_bombs = {}
 
 local images = {}
 local sounds = {}
+local fonts = {}
 
 local font, bigfont
 
@@ -478,6 +479,8 @@ function love.load()
   images.player = love.graphics.newImage("sprites/player.png")
   images.coin = cupid.sprite("sprites/coin.png")
   images.heart = love.graphics.newImage("sprites/heart.png")
+  images.coin2 = love.graphics.newImage("sprites/coin2.png")
+
   images.slime = love.graphics.newImage("sprites/guard.png")
   images.diamond = love.graphics.newImage("sprites/diamond.png")
   images.flash = love.graphics.newImage("sprites/flash.png")
@@ -486,6 +489,12 @@ function love.load()
 
   images.smoke_bomb = love.graphics.newImage("sprites/smoke_bomb.png")
 
+
+
+  fonts.baloo18 = love.graphics.newFont("baloo.ttf", 18)
+  fonts.baloo22 = love.graphics.newFont("baloo.ttf", 22)
+  fonts.baloo40 = love.graphics.newFont("baloo.ttf", 40)
+  fonts.baloo48 = love.graphics.newFont("baloo.ttf", 48)
 
 
 
@@ -517,13 +526,13 @@ function love.load()
 
 end
 
-local function draw_centered(text, y, f)
-  love.graphics.setFont(f)
+local function draw_centered(text, y, font)
+  love.graphics.setFont(font)
   love.graphics.printf(text, 0, y, WIDTH, "center")
 end
 
-local function draw_font(text, x, y, f)
-  love.graphics.setFont(f)
+local function draw_font(text, x, y, font)
+  love.graphics.setFont(font)
   love.graphics.printf(text, x, y, WIDTH)
 end
 
@@ -654,7 +663,9 @@ function love.draw()
   love.graphics.rectangle("fill", 600, 30, 80, 10)
 
   love.graphics.setColor(1, 1, 1)
-  draw_centered("EXIT", 25, font)
+
+  draw_centered("EXIT",  25, fonts.baloo18)
+
 
   if diamond_collected == 0 then draw_sprite(images.diamond, diamond) end
   draw_animated(images.coin, coin)
@@ -777,8 +788,9 @@ function love.draw()
   love.graphics.setStencilTest()
 
   love.graphics.setColor(1, 1, 1)
-  love.graphics.setFont(font)
-  love.graphics.print("Coins: " .. score, 48, 6, math.rad(0))
+  draw_sprite(images.coin2, {x=48, y=6, h=32, w=32})
+  love.graphics.setFont(love.graphics.newFont("baloo.ttf", 32))
+  love.graphics.print("x" .. score, 85, 0, math.rad(0))
   for i = 1, hearts do
     draw_sprite(images.heart, { x = WIDTH - 8 - 36 * i, y = 4, w = 32, h = 32 })
   end
@@ -831,34 +843,34 @@ function love.draw()
 
   end
   if state == "title" then
-    draw_centered("Heist Game",  190, bigfont)
-    draw_centered("You have to steal the diamond and escape through the exit.", 270, font)
-    draw_centered("Arrow keys or WASD to move, shift to sprint, left click to use stick. Press Space to start.", 300, font)
-    draw_centered("Best: " .. best, 350, font)
-    -- draw_centered("Full darkness?", 400, font)
-    draw_font("Full darkness?", 540, 400, font)
-    draw_font("More Health?", 540, 450, font)
+    draw_centered("Heist Game",  190, fonts.baloo48)
+    draw_centered("You have to steal the diamond and escape through the exit.", 270, fonts.baloo22)
+    draw_centered("Arrow keys or WASD to move, shift to sprint. Press Space to start.", 300, fonts.baloo22)
+    draw_centered("Best: " .. best, 350, fonts.baloo22)
+    -- draw_centered("Full darkness?", 400, fonts.baloo22)
+    draw_font("Full darkness?", 540, 400, fonts.baloo22)
+    draw_font("More Health?", 540, 450, fonts.baloo22)
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
 
     -- draw_checkbox(morehealth_checkbox)
 
   elseif state == "over" then
-    draw_centered("You lose!", 190, bigfont)
-    draw_centered("Coins: " .. score, 270, font)
-    draw_centered("Space to restart.", 300, font)
-    draw_centered("Best: " .. best, 350, font)
-    draw_font("Full darkness?", 540, 400, font)
-    draw_font("More Health?", 540, 450, font)
+    draw_centered("You lose!", 190, fonts.baloo48)
+    draw_centered("Coins: " .. score, 270, fonts.baloo22)
+    draw_centered("Space to restart.", 300, fonts.baloo22)
+    draw_centered("Best: " .. best, 350, fonts.baloo22)
+    draw_font("Full darkness?", 540, 400, fonts.baloo22)
+    draw_font("More Health?", 540, 450, fonts.baloo22)
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
   elseif state == "win" then
-    draw_centered("You Win", 190, bigfont)
-    draw_centered("Coins: " .. score, 270, font)
-    draw_centered("Space to play again.", 300, font)
-    draw_centered("Best: " .. best, 350, font)
-    draw_font("Full darkness?", 540, 400, font)
-    draw_font("More Health?", 540, 450, font)
+    draw_centered("You Win", 190, fonts.baloo48)
+    draw_centered("Coins: " .. score, 270, fonts.baloo22)
+    draw_centered("Space to play again.", 300, fonts.baloo22)
+    draw_centered("Best: " .. best, 350, fonts.baloo22)
+    draw_font("Full darkness?", 540, 400, fonts.baloo22)
+    draw_font("More Health?", 540, 450, fonts.baloo18)
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
   end
