@@ -61,6 +61,14 @@ local levels_walls = {
   }
 }
 
+
+local touch_buttons = {
+  {name = "up", x = 130, y = 450, w = 80, h = 80, pressed = 0},
+  {name = "down", x = 130, y = 580, w = 80, h = 80, pressed = 0},
+  {name = "left", x = 40, y = 515, w = 80, h = 80, pressed = 0},
+  {name = "right", x = 220, y = 515, w = 80, h = 80, pressed = 0},
+
+}
 local coin
 local slimes = {}
 local diamond
@@ -298,7 +306,13 @@ end
 
 
 local function win()
-  if state == "play" then state = "win" end
+  if state == "play" then
+    state = "win"
+    if current_level == max_level then
+      max_level = max_level + 1
+    end
+    current_level = current_level + 1
+  end
 end
 
 
@@ -306,8 +320,19 @@ end
 local function update_player(dt)
 
   if trapped == 0 then
-    local dx = cupid.input.axis("left", "right") * player.speed * dt
-    local dy = cupid.input.axis("up", "down") * player.speed * dt
+    local dx = cupid.input.axis("left", "right")
+    local dy = cupid.input.axis("up", "down")
+
+
+      if touch_buttons[1].pressed == 1 then dy = -1 end
+    if touch_buttons[2].pressed == 1 then dy = 1 end
+    if touch_buttons[3].pressed == 1 then dx = -1 end
+    if touch_buttons[4].pressed == 1 then dx = 1 end
+print(dx, dy)
+
+    dx = dx * player.speed * dt
+    dy = dy * player.speed * dt
+
     cupid.move(player, dx, dy, walls)
     player.dx = dx
     player.dy = dy
@@ -707,6 +732,21 @@ function love.update(dt)
 
 
 
+  for i = 1, #touch_buttons do
+    local x, y = 0,0
+    button = touch_buttons[i]
+    button.pressed = 0
+    for j, id in ipairs(love.touch.getTouches()) do
+   x, y = love.touch.getPosition(id)
+
+
+
+  if x >= button.x and x <= button.x+button.w and y >= button.y and y <= button.y+button.h then
+    button.pressed = 1
+
+        end
+      end
+  end
 
 
   if state == "play" then
@@ -1013,10 +1053,9 @@ tempy = tempy + 64+16
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
   elseif state == "win" then
-    draw_centered("You Win", 190, fonts.baloo48)
+    draw_centered("Level " .. current_level, 190, fonts.baloo48)
     draw_centered("Coins: " .. score, 270, fonts.baloo22)
-    draw_centered("Space to play again.", 300, fonts.baloo22)
-    draw_centered("Best: " .. best, 350, fonts.baloo22)
+    -- draw_centered("Best: " .. best, 350, fonts.baloo22)
     draw_font("Full darkness?", 540, 400, fonts.baloo22)
     draw_font("More Health?", 540, 450, fonts.baloo18)
     draw_checkbox(darkness_checkbox, 700, 408, 10)
@@ -1031,12 +1070,33 @@ for i = #infos, 1, -1 do
     love.graphics.printf(info.text, 0, info.y, WIDTH, "center")
   end
 
+love.graphics.setColor(1,1,1)
+  for _, button in ipairs(touch_buttons) do
+    love.graphics.rectangle("fill", button.x, button.y, button.w, button.h)
+  end
 
+end
+
+function love.touchpressed(id, x, y, dx, dy, pressure)
+  --print(x)
+
+  for i = 1, #touch_buttons do
+    button = touch_buttons[i]
+
+    if x >= button.x and x <= button.x+button.w and y >= button.y and y <= button.y+button.h then
+      print(button.name)
+
+      --button.pressed = 1
+
+      --button.pressed = 0
+    end
+  end
 end
 
 
 function love.mousepressed(x, y, button, istouch, presses)
   -- print(x, y)
+  --print(x)
   if state ~= "play" and x > darkness_checkbox.x and x < darkness_checkbox.x + darkness_checkbox.w and  y > darkness_checkbox.y and y < darkness_checkbox.y + darkness_checkbox.h  then
     -- print("asd")
     if darkness_checkbox.active == 0 then
@@ -1088,11 +1148,10 @@ state = "title"
   elseif state ~= "play" then
     start_game()
 
-  elseif state == "play" then 
-    
-    love.graphics.rectangle()
+  --elseif state == "play" then
+ --   love.graphics.rectangle()
+  --end
 
-  end
     if state == "play" and stick_on == 1 then
     play(sounds.hit)
 
@@ -1137,7 +1196,7 @@ function love.keypressed(key, scancode, isrepeat)
     local bomb = {x = player.x + 16, y = player.y+16, time = 5}
     table.insert(active_bombs, bomb)
   end
-
+  end
   -- print(isrepeat)
   -- print(scancode)
 end
