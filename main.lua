@@ -22,14 +22,53 @@ local walls = {
 
 }
 
+local levels_walls = {
+   {
+  {x = 0, y = 0, w = WIDTH, h = 40},
+  {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
+  {x = 0, y = 0, w = 40, h = HEIGHT},
+  {x = WIDTH - 40, y = 0, w = 40, h = HEIGHT},
+
+  {x = 200, y = 200, w = 40, h = 350},
+  {x = 400, y = 320, w = 40, h = 400},
+  {x = 600, y = 320, w = 40, h = 220},
+  {x = 810, y = 180, w = 40, h = 220},
+  {x = 1030, y = 300, w = 40, h = 220},
+
+  {x = 400, y = 150, w = 450, h = 40},
+  {x = 600, y = 520, w = 450, h = 40},
+  {x = 1000, y = 150, w = 125, h = 40},
+  },
+
+ {
+  {x = 0, y = 0, w = WIDTH, h = 40},
+  {x = 0, y = HEIGHT - 40, w = WIDTH, h = 40},
+  {x = 0, y = 0, w = 40, h = HEIGHT},
+  {x = WIDTH - 40, y = 0, w = 40, h = HEIGHT},
+
+  {x = 200, y = 180, w = 40, h = 550},
+  {x = 600, y = 320, w = 40, h = 400},
+
+  {x = 400, y = 300, w = 40, h = 160},
+  {x = 400, y = 520, w = 40, h = 180},
+  {x = 600, y = 340, w = 40, h = 220},
+  {x = 810, y = 180, w = 40, h = 220},
+  {x = 1030, y = 300, w = 40, h = 220},
+
+  {x = 200, y = 150, w = 450, h = 40},
+  {x = 600, y = 520, w = 450, h = 40},
+  {x = 1000, y = 150, w = 125, h = 40},
+  }
+}
+
 local coin
 local slimes = {}
 local diamond
 
 local max_level = 1
-local current_level = 1
+local current_level = 2
 
-local state = "title"
+local state = "levels"
 local score = 0
 local best = 0
 local time = 0
@@ -173,9 +212,10 @@ local function start_game()
     hearts = 3
   end
 
-  -- draw_info("Game started.")
 
-  score = 0
+  walls = levels_walls[current_level]
+
+  -- draw_infurt_time tartedbestscore = 0
   best = 0
   time = 0
   hurt_time = 0
@@ -692,6 +732,7 @@ function love.draw()
   love.graphics.clear(0.48, 0.43, 0.48)
 
   love.graphics.setColor(0.25, 0.2, 0.35)
+
   for _, wall in ipairs(walls) do
     love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
   end
@@ -875,12 +916,7 @@ function love.draw()
 
   for i = #infos, 1, -1 do
     info = infos[i]
-    love.graphics.setColor(1, 1, 1, info.time/1)
-    love.graphics.printf(info.text, 0, info.y, WIDTH, "center")
-  end
-
-
-  if state ~= "play" then
+    love.graphics.setColor(1, 1, 1, info.time/state)  love.graphics.printf(info.text, 0, info.y, WIDTH, "center")  if state ~= "play" then
     love.graphics.setColor(0.28, 0.04, 0.05)
     love.graphics.rectangle("fill", 230, 160, WIDTH - 460, 350)
     love.graphics.setColor(0.42, 0.42, 0.45)
@@ -889,8 +925,26 @@ function love.draw()
     love.graphics.setLineWidth(1)
     love.graphics.setColor(0.62, 0.6, 0.63)
 
+      end
   end
-  if state == "title" then
+
+    if state == "levels" then
+
+    love.graphics.setColor(1,1,1)
+
+    love.graphics.rectangle("fill", 250,250,  64, 64)
+
+    love.graphics.setColor(0.5, 0.5, 1)
+    draw_font(1, 250, 250, fonts.baloo18)
+
+
+
+
+    end
+
+
+
+    if state == "title" then
     draw_centered("Heist Game",  190, fonts.baloo48)
     draw_centered("You have to steal the diamond and escape through the exit.", 270, fonts.baloo22)
     draw_centered("Arrow keys or WASD to move, shift to sprint. Press Space to start.", 300, fonts.baloo22)
@@ -921,9 +975,9 @@ function love.draw()
     draw_font("More Health?", 540, 450, fonts.baloo18)
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
-  end
 
-end
+    end  end
+
 
 function love.mousepressed(x, y, button, istouch, presses)
   -- print(x, y)
@@ -931,7 +985,7 @@ function love.mousepressed(x, y, button, istouch, presses)
     -- print("asd")
     if darkness_checkbox.active == 0 then
       darkness_checkbox.active = 1
-      darkness_checkbox.color = {0.18, 0.8, 0.44}
+      darkness_checkbandcolor = {0.18, 0.8, 0.44}
     else
       darkness_checkbox.active = 0
       darkness_checkbox.color = {1, 1, 1}
@@ -944,11 +998,14 @@ function love.mousepressed(x, y, button, istouch, presses)
       morehealth_checkbox.color = {0.18, 0.8, 0.44}
     else
       morehealth_checkbox.active = 0
-      morehealth_checkbox.color = {1, 1, 1}
-    end
-  end
+      morehealth_checkbox.color = {1, 1, 1} end
 
-  if state == "play" and stick_on == 1 then
+
+  elseif state ~= "play" then
+    start_game()
+
+  end
+    if state == "play" and stick_on == 1 then
     play(sounds.hit)
 
     local min_dist = 999
