@@ -65,8 +65,13 @@ local coin
 local slimes = {}
 local diamond
 
+
+local levels_count = 18
 local max_level = 1
 local current_level = 2
+
+local levels_buttons = {}
+
 
 local state = "levels"
 local score = 0
@@ -582,6 +587,28 @@ function love.load()
 
   place_coin()
 
+  if state == "levels" then
+local tempx = 250
+    local tempy = 250
+
+for i = 1, levels_count+15 do
+      level = {n=i, x= tempx, y =tempy, }
+
+      table.insert(levels_buttons, level)
+
+      tempx = tempx + 64+16
+      if i % 10 == 0 then
+tempy = tempy + 64+16
+        tempx = 250
+      end
+      -- tempy = tempy + 25
+
+    end
+
+
+
+
+  end
 
   -- add_slime()
   -- add_slime()
@@ -668,6 +695,7 @@ function love.update(dt)
   end
 
   for i = #infos, 1, -1 do
+    info = infos[i]
     if info.time <= 1 then
       info.y = info.y - dt*30
     end
@@ -914,9 +942,8 @@ function love.draw()
   end
     -- print(player.x, item.x)
 
-  for i = #infos, 1, -1 do
-    info = infos[i]
-    love.graphics.setColor(1, 1, 1, info.time/state)  love.graphics.printf(info.text, 0, info.y, WIDTH, "center")  if state ~= "play" then
+
+    if state ~= "play" and state ~= "levels" then
     love.graphics.setColor(0.28, 0.04, 0.05)
     love.graphics.rectangle("fill", 230, 160, WIDTH - 460, 350)
     love.graphics.setColor(0.42, 0.42, 0.45)
@@ -925,17 +952,36 @@ function love.draw()
     love.graphics.setLineWidth(1)
     love.graphics.setColor(0.62, 0.6, 0.63)
 
-      end
   end
 
     if state == "levels" then
+    love.graphics.clear(0, 0, 0)
+local tempx = 250
+    local tempy = 250
 
+for i = 1, levels_count do
+
+      if i <= max_level then
     love.graphics.setColor(1,1,1)
+      else
+        love.graphics.setColor(0.1, 0.1, 0.1)
+      end
 
-    love.graphics.rectangle("fill", 250,250,  64, 64)
+
+    love.graphics.rectangle("fill", tempx, tempy ,  64, 64)
 
     love.graphics.setColor(0.5, 0.5, 1)
-    draw_font(1, 250, 250, fonts.baloo18)
+    draw_font(i, tempx+25-math.min(i, 13), tempy, fonts.baloo40)
+
+
+      tempx = tempx + 64+16
+      if i % 10 == 0 then
+tempy = tempy + 64+16
+        tempx = 250
+      end
+      -- tempy = tempy + 25
+
+    end
 
 
 
@@ -976,7 +1022,17 @@ function love.draw()
     draw_checkbox(darkness_checkbox, 700, 408, 10)
     draw_checkbox(morehealth_checkbox, 700, 458, 10)
 
-    end  end
+    end
+
+for i = #infos, 1, -1 do
+    info = infos[i]
+    love.graphics.setColor(1, 1, 1, info.time/1)
+
+    love.graphics.printf(info.text, 0, info.y, WIDTH, "center")
+  end
+
+
+end
 
 
 function love.mousepressed(x, y, button, istouch, presses)
@@ -1001,8 +1057,40 @@ function love.mousepressed(x, y, button, istouch, presses)
       morehealth_checkbox.color = {1, 1, 1} end
 
 
+  elseif state == "levels" then
+--print("y")
+    --print(#levels_buttons)
+    for i = 1, #levels_buttons do
+      button = levels_buttons[i]
+-- print(x, button.x, button.x+64, y, button.y)
+      --print(x >= button.x)
+      --print(x <= button.x+64)
+      --print(y >= button.y)
+      --print(y <= button.y+64)
+      if x >= button.x and x <= button.x+64 and y >= button.y and y <= button.y+64 then
+
+        if i <= max_level then
+          current_level = i
+          draw_info("Level " .. i)
+state = "title"
+
+        print(i)
+          else
+           draw_info("Not unlocked level")
+          end
+      end
+
+
+
+
+    end
+
   elseif state ~= "play" then
     start_game()
+
+  elseif state == "play" then 
+    
+    love.graphics.rectangle()
 
   end
     if state == "play" and stick_on == 1 then
