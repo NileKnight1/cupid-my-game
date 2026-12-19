@@ -68,6 +68,10 @@ local touch_buttons = {
   {name = "left", x = 40, y = 515, w = 80, h = 80, pressed = 0},
   {name = "right", x = 220, y = 515, w = 80, h = 80, pressed = 0},
 
+  {name = "sprint", x = 1000, y = 515, w = 200, h = 80, pressed = 0},
+
+  {name = "smoke_bomb", x = 1100, y = 100, w = 80, h = 80, pressed = 0},
+
 }
 local coin
 local slimes = {}
@@ -104,6 +108,14 @@ local traps = {}
 local smoke_bombs = {}
 local active_bombs = {}
 
+
+local def_sprint_time = 3
+local def_recover_time = 1.5
+local sprint_time = def_sprint_time
+local recover_time = 0
+local sprinting = 0
+local def_flash_time = 5
+local flash_time = 0
 
 
 local images = {}
@@ -329,6 +341,18 @@ local function update_player(dt)
     if touch_buttons[3].pressed == 1 then dx = -1 end
     if touch_buttons[4].pressed == 1 then dx = 1 end
 print(dx, dy)
+
+
+    if touch_buttons[5].pressed == 1 and sprint_time > 0 then
+    player.speed = player.speed2
+    sprinting = 1
+    end
+  if touch_buttons[5].pressed == 0 then
+    if recover_time >= def_recover_time then recover_time = 0 end
+    player.speed = player.speed1
+    sprinting = 0
+    end
+
 
     dx = dx * player.speed * dt
     dy = dy * player.speed * dt
@@ -654,13 +678,6 @@ local function draw_font(text, x, y, font)
 end
 
 
-local def_sprint_time = 3
-local def_recover_time = 1.5
-local sprint_time = def_sprint_time
-local recover_time = 0
-local sprinting = 0
-local def_flash_time = 5
-local flash_time = 0
 
 
 function love.update(dt)
@@ -748,6 +765,12 @@ function love.update(dt)
       end
   end
 
+  if equipped_smoke_bombs > 0 and touch_buttons[6].pressed == 1  then
+    print("smoke")
+    equipped_smoke_bombs = equipped_smoke_bombs - 1
+    local bomb = {x = player.x + 16, y = player.y+16, time = 5}
+    table.insert(active_bombs, bomb)
+  end
 
   if state == "play" then
     update_player(dt)
